@@ -1,0 +1,649 @@
+{
+  "meta": {
+    "title": "LSM · The big picture",
+    "subtitle": "Gaia N-body simulation · MPI · DTU",
+    "question": "How efficiently can we simulate gravitational interactions using MPI—and what actually limits performance?",
+    "updated": "28 Nov 2026",
+    "provenance": "Built from the supplied LSM-Project2 repository snapshot and the four Allgatherv studies completed afterward (commit 1d530e8). Further Ring and 2D findings are pending.",
+    "important": "This is a navigation and learning map, not a substitute for the original benchmark evidence."
+  },
+  "implementations": [
+    {
+      "id": "serial",
+      "name": "Serial",
+      "kind": "Reference",
+      "one": "One process calculates all star–star interactions.",
+      "how": [
+        "Read the selected Gaia stars",
+        "Compute gravitational forces for all stars",
+        "Update velocities and positions"
+      ],
+      "ops": [],
+      "tradeoff": "Reference for correctness and speedup; not a parallel method.",
+      "source": "../SerialImplementation.py",
+      "source_label": "SerialImplementation.py"
+    },
+    {
+      "id": "allgather",
+      "name": "Allgather (v1)",
+      "kind": "Baseline MPI",
+      "one": "Each rank owns stars; each rank receives all current positions before computing its own forces.",
+      "how": [
+        "Distribute owned stars across ranks",
+        "Call MPI Allgatherv for the full positions",
+        "Calculate forces for owned stars, then update"
+      ],
+      "ops": [
+        "Allgatherv",
+        "Allreduce"
+      ],
+      "tradeoff": "Simple and fast for these problem sizes; duplicates the full position array per rank.",
+      "source": "../ParallelImplementation.py",
+      "source_label": "ParallelImplementation.py"
+    },
+    {
+      "id": "ring",
+      "name": "Ring (v2)",
+      "kind": "Alternative MPI",
+      "one": "Pass position blocks around a logical ring; calculate force contributions block by block.",
+      "how": [
+        "Keep own star block",
+        "Send/receive the next block around a 1D Cartesian ring",
+        "Accumulate interactions as each block arrives"
+      ],
+      "ops": [
+        "Sendrecv",
+        "Isend / Irecv",
+        "Waitall",
+        "Cartesian communicator"
+      ],
+      "tradeoff": "Can limit position replication and overlap messages with computation, but performs more kernel calls.",
+      "source": "../Ring_v2_summary.md",
+      "source_label": "Ring_v2_summary.md"
+    },
+    {
+      "id": "2d",
+      "name": "2D (v3)",
+      "kind": "Alternative MPI",
+      "one": "Split the N×N interaction matrix into tiles across a 2D grid of ranks.",
+      "how": [
+        "Build logical row/column communicators",
+        "Allgatherv within columns to assemble needed positions",
+        "Compute partial forces, then Allreduce within rows"
+      ],
+      "ops": [
+        "Cartesian communicator",
+        "Column Allgatherv",
+        "Row Allreduce"
+      ],
+      "tradeoff": "A different distribution of force work and communication; extra reduction steps and grid coordination.",
+      "source": "../communication/2d_decomposition.html",
+      "source_label": "2d_decomposition.html"
+    }
+  ],
+  "domains": [
+    {
+      "id": "story",
+      "name": "Foundations & correctness",
+      "plain": "What are we simulating, and can we trust the computation?",
+      "tone": "blue"
+    },
+    {
+      "id": "scaling",
+      "name": "Scaling & throughput",
+      "plain": "Does adding ranks help, and how much work fits in the time budget?",
+      "tone": "violet"
+    },
+    {
+      "id": "comm",
+      "name": "Communication",
+      "plain": "How do data movement and MPI choices affect runtime?",
+      "tone": "orange"
+    },
+    {
+      "id": "hardware",
+      "name": "Compute & memory",
+      "plain": "What costs time and memory on real HPC nodes?",
+      "tone": "green"
+    }
+  ],
+  "investigations": [
+    {
+      "id": "stars",
+      "domain": "story",
+      "name": "Gaia star subsets",
+      "question": "Which stars enter our simulation?",
+      "finding": "The project can select deterministic nearest-N subsets or random N subsets from the cleaned Gaia data.",
+      "status": "reference",
+      "certainty": "source",
+      "why": "Makes comparisons fair: use the same star dataset for every MPI configuration.",
+      "details": [
+        "The supplied data is a star catalogue used to make the MPI problem concrete.",
+        "Physical realism is not the focus of these communication and scaling tests."
+      ],
+      "sources": [
+        {
+          "label": "Subset selection code",
+          "path": "../GaiaSubsetSelection.py"
+        },
+        {
+          "label": "Saved subsets",
+          "path": "../gaia_subsets/"
+        },
+        {
+          "label": "Pilot",
+          "path": "../n_pilot/README.md"
+        }
+      ]
+    },
+    {
+      "id": "validation",
+      "domain": "story",
+      "name": "Correctness validation (C1)",
+      "question": "Do all three parallel designs give the same answer?",
+      "finding": "The documented C1 campaign reports passing tests for Allgather, Ring and 2D against the serial reference; Ring/2D show tiny floating-point differences from summation order.",
+      "status": "verified",
+      "certainty": "source",
+      "why": "Performance comparisons mean nothing if the implementations compute different results.",
+      "details": [
+        "Repository communication README reports 30/30 Allgather, 90/90 Ring and 78/78 2D checks passed for the documented cluster campaign.",
+        "Tolerance and the order of summation matter in floating-point arithmetic."
+      ],
+      "sources": [
+        {
+          "label": "Validation summary",
+          "path": "../communication/README.md"
+        },
+        {
+          "label": "Validation job",
+          "path": "../communication/validate.sh"
+        },
+        {
+          "label": "Parallel code",
+          "path": "../ParallelImplementation.py"
+        }
+      ]
+    },
+    {
+      "id": "merges",
+      "domain": "story",
+      "name": "Merge & ownership policy",
+      "question": "When stars merge, should surviving work be redistributed?",
+      "finding": "With a controlled synthetic merge schedule, immediate ownership redistribution was 5.7% faster on average than retaining uneven ownership.",
+      "status": "verified",
+      "certainty": "source",
+      "why": "Shows why distributing equal work among ranks matters even when the force formula is unchanged.",
+      "details": [
+        "1000 initial stars, 100 steps, four ranks, five paired repeats; exactly 96 prescribed synthetic losses.",
+        "This is a deliberately controlled ownership experiment, not a physical collision benchmark."
+      ],
+      "sources": [
+        {
+          "label": "Experiment README",
+          "path": "../experiments/README.md"
+        },
+        {
+          "label": "Findings image",
+          "path": "../experiments/results/FINDINGS.png"
+        },
+        {
+          "label": "Detailed report",
+          "path": "../experiments/results/REPORT.md"
+        }
+      ]
+    },
+    {
+      "id": "amdahl",
+      "domain": "scaling",
+      "name": "Amdahl · strong scaling",
+      "question": "For fixed N, how much faster does the simulation get as P increases?",
+      "finding": "The v1 baseline reached 23.3× speedup on 24 ranks for N=5,000, but only 9.1× for N=50 in the documented one-node campaign.",
+      "status": "verified",
+      "certainty": "source",
+      "why": "Small problems spend a larger fraction of time on overhead; large N has much more parallel work.",
+      "details": [
+        "Keep problem size N constant while increasing MPI ranks P.",
+        "The repository reports E(24)=97% at N=5000, versus 38% at N=50 for the original v1 kernel."
+      ],
+      "sources": [
+        {
+          "label": "Results page",
+          "path": "../amdahl/results.html"
+        },
+        {
+          "label": "README and assumptions",
+          "path": "../amdahl/README.md"
+        }
+      ]
+    },
+    {
+      "id": "gustafson",
+      "domain": "scaling",
+      "name": "Gustafson · weak scaling",
+      "question": "What happens when N grows alongside P?",
+      "finding": "The repository includes weak-scaling campaigns and analysis using N(P) to keep work per rank comparable.",
+      "status": "reference",
+      "certainty": "source",
+      "why": "Different from Amdahl: the problem grows rather than staying fixed.",
+      "details": [
+        "Compare scaled speedup and weak efficiency while increasing both ranks and workload.",
+        "Open the results page for verified campaign-specific numbers; no single result is assumed here."
+      ],
+      "sources": [
+        {
+          "label": "Weak scaling methodology",
+          "path": "../gustafson/README.md"
+        },
+        {
+          "label": "Results page",
+          "path": "../gustafson/results.html"
+        }
+      ]
+    },
+    {
+      "id": "isoeff",
+      "domain": "scaling",
+      "name": "Isoefficiency / capacity",
+      "question": "How many stars and ranks are worth using for a fixed time budget?",
+      "finding": "The repository has a controlled campaign that grows N and P and identifies where adding ranks stops paying off.",
+      "status": "reference",
+      "certainty": "source",
+      "why": "Connects textbook scaling to a practical decision about useful HPC resources.",
+      "details": [
+        "The current isoeff README describes a fixed 10,000-step capacity test with 7-minute job budgets.",
+        "This is a separate framework from the early adaptive Amdahl–Gustafson README and should be interpreted using its own current source."
+      ],
+      "sources": [
+        {
+          "label": "Isoefficiency method",
+          "path": "../isoeff/README.md"
+        },
+        {
+          "label": "Results page",
+          "path": "../isoeff/results.html"
+        }
+      ]
+    },
+    {
+      "id": "bench5",
+      "domain": "scaling",
+      "name": "5-minute throughput (bench5)",
+      "question": "Which configuration simulates the most time steps in a practical run?",
+      "finding": "The final-project benchmark compares serial, Allgather, Ring, 2D, and tiled versions by steps completed within five minutes.",
+      "status": "reference",
+      "certainty": "source",
+      "why": "Connects all optimisation work to the project’s practical objective, not just individual microbenchmarks.",
+      "details": [
+        "Comparisons cover configurations listed in bench5/configs.txt.",
+        "Final winners and run-specific values are kept in bench5/out, not reproduced here without verifying the exact campaign."
+      ],
+      "sources": [
+        {
+          "label": "Benchmark plan",
+          "path": "../bench5/README.md"
+        },
+        {
+          "label": "Configurations",
+          "path": "../bench5/configs.txt"
+        },
+        {
+          "label": "Main presentation",
+          "path": "../presentation.html"
+        }
+      ]
+    },
+    {
+      "id": "scheme",
+      "domain": "comm",
+      "name": "Compare MPI schemes (C0–C3)",
+      "question": "Should positions be gathered, circulated, or organised in a 2D grid?",
+      "finding": "Documented results show communication is not the main limit for large N; Ring and 2D can win in some settings but incur additional overhead elsewhere.",
+      "status": "verified",
+      "certainty": "source",
+      "why": "This is the principal apples-to-apples comparison of v1, v2 and v3.",
+      "details": [
+        "C0 isolates communication, C1 validates correctness, C2 compares on one node and C3 across two nodes.",
+        "The documented C3 result: Allgatherv is ~0.12% of v1 timestep time at N=20,000; Ring at N=5000 could be faster in one setting but slower at N=20000.",
+        "Further focused Ring and 2D work from group members may update these conclusions."
+      ],
+      "sources": [
+        {
+          "label": "Main scheme results",
+          "path": "../communication/results.html"
+        },
+        {
+          "label": "Experiment methods",
+          "path": "../communication/README.md"
+        },
+        {
+          "label": "2D explanation",
+          "path": "../communication/2d_decomposition.html"
+        }
+      ]
+    },
+    {
+      "id": "overlap",
+      "domain": "comm",
+      "name": "Ring overlap (C4 + follow-up)",
+      "question": "Can nonblocking messages overlap with force calculations?",
+      "finding": "The repository reports little or no speedup from the attempted ring overlap, and investigates progress, eager/rendezvous transfer and per-call costs.",
+      "status": "verified",
+      "certainty": "source",
+      "why": "Nonblocking MPI does not automatically imply that transfers progress while NumPy computes.",
+      "details": [
+        "Compare blocking Sendrecv with Irecv/Isend/Waitall and optional polling.",
+        "At small N, extra MPI calls may cost more than any time hidden by overlap."
+      ],
+      "sources": [
+        {
+          "label": "Overlap investigation",
+          "path": "../communication/overlap/README.md"
+        },
+        {
+          "label": "Overlap results",
+          "path": "../communication/overlap/results.html"
+        }
+      ]
+    },
+    {
+      "id": "placement",
+      "domain": "comm",
+      "name": "Allgatherv node placement (1 & 2)",
+      "question": "Does 24+8 versus 16+16 placement change collective and full-step time?",
+      "finding": "Across two runs on different node pairs, isolated Allgatherv was faster at 24+8, while the full N=5000 timestep improved by ~11% at 16+16.",
+      "status": "verified",
+      "certainty": "measured",
+      "why": "Equal work per rank does not guarantee equal performance on shared hardware.",
+      "details": [
+        "N=1000 and 5000; 9 splits; 32 ranks; 2 nodes; four repetitions per placement and N.",
+        "N=5000 first run: isolated 206→278 µs from 24+8 to 16+16; whole timestep 107.74→95.65 ms.",
+        "The second run reproduced the overall trend; exact mechanism remains an inference."
+      ],
+      "sources": [
+        {
+          "label": "Placement experiment README",
+          "path": "../allgather_node_balance/README.md"
+        },
+        {
+          "label": "Two-run summary CSV",
+          "path": "../allgather_node_balance/out/summary.csv"
+        },
+        {
+          "label": "Placement plots",
+          "path": "../allgather_node_balance/plots/"
+        }
+      ]
+    },
+    {
+      "id": "collective",
+      "domain": "comm",
+      "name": "Internal Allgatherv algorithms (3)",
+      "question": "Does Open MPI’s algorithm choice explain the placement effect?",
+      "finding": "For N=5000 standalone Allgatherv, forced Ring was ~78–82 µs versus ~235–380 µs for the system default; Ring was less sensitive to placement.",
+      "status": "verified",
+      "certainty": "measured",
+      "why": "An MPI collective specifies an outcome; its internal implementation can materially affect latency.",
+      "details": [
+        "3 placements (24+8, 17+15, 16+16), six MPI configurations, three repetitions: 54 successful cases.",
+        "Bruck looked similar to system default, but matching timings do not prove the default uses Bruck.",
+        "This internal Ring algorithm is not the group’s N-body Ring decomposition."
+      ],
+      "sources": [
+        {
+          "label": "Successful algorithm summary",
+          "path": "../allgather_node_balance/algorithm_study/out/summary_30455882.csv"
+        },
+        {
+          "label": "Algorithm benchmark code",
+          "path": "../allgather_node_balance/algorithm_study/benchmark.py"
+        }
+      ]
+    },
+    {
+      "id": "ring_app",
+      "domain": "comm",
+      "name": "Force MPI Ring inside v1 (4)",
+      "question": "Does the faster internal collective improve the actual simulation?",
+      "finding": "Forcing ring inside v1 cut measured application communication by ~31–34%, but changed full timestep time by less than ~1.1%.",
+      "status": "verified",
+      "certainty": "measured",
+      "why": "Strong demonstration that speeding up a tiny fraction of runtime rarely changes the whole job much.",
+      "details": [
+        "N=5000; P=32; 24+8 and 16+16; 100 timesteps; four repeats; 24/24 completed runs.",
+        "All experiments still used v1 Allgather decomposition; only Open MPI collective selection changed."
+      ],
+      "sources": [
+        {
+          "label": "Application study README",
+          "path": "../allgather_node_balance/application_algorithm_study/README.md"
+        },
+        {
+          "label": "Measured summary CSV",
+          "path": "../allgather_node_balance/application_algorithm_study/out/application_summary_30456617.csv"
+        }
+      ]
+    },
+    {
+      "id": "types",
+      "domain": "comm",
+      "name": "MPI datatypes",
+      "question": "Does a custom XYZ datatype beat MPI.DOUBLE?",
+      "finding": "The custom XYZ datatype produced only small differences (roughly within ±3%) in the initial Allgatherv benchmark.",
+      "status": "verified",
+      "certainty": "measured",
+      "why": "The positions are already contiguous doubles; a derived datatype may not save meaningful communication.",
+      "details": [
+        "Compare MPI.DOUBLE with a custom datatype for XYZ positions.",
+        "The original benchmark used N=1000, 5000, 20000 and P=2,4,8."
+      ],
+      "sources": [
+        {
+          "label": "Datatype study README",
+          "path": "../data_types/README (2).md"
+        },
+        {
+          "label": "Analysis script",
+          "path": "../data_types/analyze_results.py"
+        }
+      ]
+    },
+    {
+      "id": "memory",
+      "domain": "hardware",
+      "name": "Memory model",
+      "question": "Does memory capacity limit star count before compute time?",
+      "finding": "The repository reports that time, not memory capacity, is the main constraint for the tested tiled implementation; MPI and Python have a large baseline per-rank footprint.",
+      "status": "verified",
+      "certainty": "source",
+      "why": "Separates the cost of storing the catalogue from the cost of creating force-kernel temporaries.",
+      "details": [
+        "Reported startup about 187 MB per rank before stars; two-node transport can add ~76 MB.",
+        "All designs initially broadcast the catalogue, even if Ring/2D discard global position arrays afterward."
+      ],
+      "sources": [
+        {
+          "label": "Memory results",
+          "path": "../memory/results.html"
+        },
+        {
+          "label": "Memory README",
+          "path": "../memory/README.md"
+        }
+      ]
+    },
+    {
+      "id": "cache",
+      "domain": "hardware",
+      "name": "Cache, tiling & bandwidth",
+      "question": "Why do equal numbers of force interactions run at different speeds?",
+      "finding": "The repository investigates tile size, cache capacity and shared memory bandwidth; the force kernel can dominate overall performance even when MPI communication is cheap.",
+      "status": "verified",
+      "certainty": "source",
+      "why": "Explains why the fastest MPI messaging method might not give the fastest N-body program.",
+      "details": [
+        "The tiled kernel has ~20 MB working tiles and competes for shared cache and memory bandwidth as more ranks become active.",
+        "K0–K5 examine bandwidth, tile sizes, socket placement, larger N, MPI under load and counters."
+      ],
+      "sources": [
+        {
+          "label": "Cache study README",
+          "path": "../cache/README.md"
+        },
+        {
+          "label": "Cache analysis",
+          "path": "../cache/analyze.py"
+        }
+      ]
+    },
+    {
+      "id": "highranks",
+      "domain": "hardware",
+      "name": "High-rank & N pilot",
+      "question": "Where does communication begin to matter as rank count and N change?",
+      "finding": "The repository includes pilot and high-rank runs to screen problem sizes and process counts for informative benchmarks.",
+      "status": "reference",
+      "certainty": "source",
+      "why": "Helps choose experiments where MPI effects are visible rather than buried under startup or compute cost.",
+      "details": [
+        "The N-selection pilot tests 100-step simulation runs at fixed N and different P.",
+        "Separate communication-only screening is not equivalent to the application communication share."
+      ],
+      "sources": [
+        {
+          "label": "Pilot README",
+          "path": "../n_pilot/README.md"
+        },
+        {
+          "label": "High-rank notes",
+          "path": "../n_pilot/HIGH_RANKS_README.md"
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    {
+      "title": "The force kernel matters most",
+      "short": "For large N in the documented runs, force computation dominates timestep time; reducing MPI latency may barely move end-to-end performance.",
+      "supports": [
+        "scheme",
+        "cache",
+        "ring_app"
+      ]
+    },
+    {
+      "title": "Placement matters beyond data volume",
+      "short": "Distributing identical work differently across physical nodes changes contention and slowest-rank performance.",
+      "supports": [
+        "placement",
+        "memory",
+        "cache"
+      ]
+    },
+    {
+      "title": "Algorithm and decomposition are different choices",
+      "short": "MPI’s internal Ring Allgatherv improved v1 communication, but did not change v1 into the group’s custom Ring decomposition.",
+      "supports": [
+        "collective",
+        "ring_app",
+        "scheme"
+      ]
+    }
+  ],
+  "upcoming": [
+    {
+      "id": "ring_updates",
+      "name": "Ring follow-up",
+      "state": "Awaiting teammates’ results",
+      "prompt": "What changed in Ring performance, and is the explanation supported by measured timings?",
+      "home": "../communication/overlap/README.md",
+      "target": "Update the Ring implementation and communication investigations."
+    },
+    {
+      "id": "grid_updates",
+      "name": "2D follow-up",
+      "state": "Awaiting teammates’ results",
+      "prompt": "Which 2D grid shape or communication pattern is best, and where does it outperform v1?",
+      "home": "../communication/2d_decomposition.html",
+      "target": "Update the 2D implementation and scheme comparison."
+    }
+  ],
+  "concepts": [
+    {
+      "name": "Communicator",
+      "definition": "Which ranks participate. MPI.COMM_WORLD contains everyone; row and column communicators contain subsets.",
+      "example": "The 2D code uses row and column communicators."
+    },
+    {
+      "name": "MPI operation",
+      "definition": "What data movement or combination is requested. Examples: Allgatherv, Allreduce, Sendrecv.",
+      "example": "V1 calls Allgatherv to collect current star positions."
+    },
+    {
+      "name": "MPI algorithm",
+      "definition": "How the MPI library implements a collective operation. Examples: Bruck, Ring, Neighbor, Sparbit.",
+      "example": "Our algorithm study forced MPI’s internal Ring for Allgatherv."
+    },
+    {
+      "name": "N-body decomposition",
+      "definition": "How the application divides interactions and work across ranks: Allgather, Ring or 2D.",
+      "example": "The custom Ring design circulates blocks while calculating partial forces."
+    },
+    {
+      "name": "Node placement",
+      "definition": "Which physical CPUs and nodes run the logical ranks. Not the same as a communicator.",
+      "example": "32 ranks were mapped as 24+8 or 16+16 on two nodes."
+    }
+  ],
+  "repo_links": [
+    {
+      "label": "Group presentation",
+      "path": "../presentation.html",
+      "description": "Detailed project figures and explanation"
+    },
+    {
+      "label": "Group result map",
+      "path": "../overview.html",
+      "description": "Earlier compact overview"
+    },
+    {
+      "label": "Source & experiment guide",
+      "path": "../docs/README.md",
+      "description": "Repository-authored navigation"
+    },
+    {
+      "label": "Parallel implementation",
+      "path": "../ParallelImplementation.py",
+      "description": "Allgather / Ring / 2D in one program"
+    },
+    {
+      "label": "Serial reference",
+      "path": "../SerialImplementation.py",
+      "description": "Correctness and speedup baseline"
+    },
+    {
+      "label": "Original assignment",
+      "path": "../docs/LSM_Assignmnt_2.pdf",
+      "description": "Project brief"
+    },
+    {
+      "label": "Master results table",
+      "path": "../results.csv",
+      "description": "Run-level results used by several campaigns"
+    },
+    {
+      "label": "Plotting tools",
+      "path": "../plotting-scripts/",
+      "description": "Visualisation scripts and helpers"
+    },
+    {
+      "label": "I/O experiments",
+      "path": "../IO_Improvements/",
+      "description": "Supplementary I/O and data-related code"
+    },
+    {
+      "label": "Run controller",
+      "path": "../controller.py",
+      "description": "Automation and experiment control"
+    }
+  ]
+}
