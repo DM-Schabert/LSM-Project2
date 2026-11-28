@@ -1,0 +1,12 @@
+# Keep generated evidence (CSV/JSON/PNG) under out/ and plots/ if you want to commit it.
+logs/*
+!logs/.gitkeep
+__pycache__/
+**/logs/*
+**/__pycache__/
+**/out/rankfile_*.txt
+**/out/rankfiles_*/
+**/out/errors_*.txt
+**/out/*.lock
+**/out/*_30455112.csv
+**/out/*_30455389.csv

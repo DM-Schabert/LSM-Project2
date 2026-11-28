@@ -1,0 +1,47 @@
+{
+  "job": "30456617",
+  "hosts": [
+    "n-62-21-75",
+    "n-62-21-77"
+  ],
+  "lsb_mcpu_hosts": "n-62-21-75 24 n-62-21-77 24 ",
+  "n": 5000,
+  "steps": 100,
+  "repeats": 4,
+  "splits": [
+    [
+      24,
+      8
+    ],
+    [
+      16,
+      16
+    ]
+  ],
+  "methods": {
+    "system_default": [],
+    "tuned_auto": [
+      "--mca",
+      "coll",
+      "tuned,basic,libnbc,self",
+      "--mca",
+      "coll_tuned_priority",
+      "100"
+    ],
+    "tuned_ring": [
+      "--mca",
+      "coll",
+      "tuned,basic,libnbc,self",
+      "--mca",
+      "coll_tuned_priority",
+      "100",
+      "--mca",
+      "coll_tuned_use_dynamic_rules",
+      "1",
+      "--mca",
+      "coll_tuned_allgatherv_algorithm",
+      "3"
+    ]
+  },
+  "note": "All methods run unchanged N-body source, same 32 ranks and data"
+}

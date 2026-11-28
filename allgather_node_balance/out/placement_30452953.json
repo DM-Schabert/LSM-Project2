@@ -1,0 +1,2117 @@
+{
+  "hosts": [
+    "n-62-21-48",
+    "n-62-21-75"
+  ],
+  "job": "30452953",
+  "allocation": "n-62-21-48 24 n-62-21-75 24 ",
+  "mapping": "Open MPI 5 rankfile, rank r -> node A if r<a else B",
+  "placements": {
+    "24+8": {
+      "ranks": 32,
+      "hosts": {
+        "n-62-21-48": 24,
+        "n-62-21-75": 8
+      },
+      "rank_map": [
+        {
+          "rank": 0,
+          "host": "n-62-21-48",
+          "affinity": [
+            0
+          ]
+        },
+        {
+          "rank": 1,
+          "host": "n-62-21-48",
+          "affinity": [
+            1
+          ]
+        },
+        {
+          "rank": 2,
+          "host": "n-62-21-48",
+          "affinity": [
+            2
+          ]
+        },
+        {
+          "rank": 3,
+          "host": "n-62-21-48",
+          "affinity": [
+            3
+          ]
+        },
+        {
+          "rank": 4,
+          "host": "n-62-21-48",
+          "affinity": [
+            4
+          ]
+        },
+        {
+          "rank": 5,
+          "host": "n-62-21-48",
+          "affinity": [
+            5
+          ]
+        },
+        {
+          "rank": 6,
+          "host": "n-62-21-48",
+          "affinity": [
+            6
+          ]
+        },
+        {
+          "rank": 7,
+          "host": "n-62-21-48",
+          "affinity": [
+            7
+          ]
+        },
+        {
+          "rank": 8,
+          "host": "n-62-21-48",
+          "affinity": [
+            8
+          ]
+        },
+        {
+          "rank": 9,
+          "host": "n-62-21-48",
+          "affinity": [
+            9
+          ]
+        },
+        {
+          "rank": 10,
+          "host": "n-62-21-48",
+          "affinity": [
+            10
+          ]
+        },
+        {
+          "rank": 11,
+          "host": "n-62-21-48",
+          "affinity": [
+            11
+          ]
+        },
+        {
+          "rank": 12,
+          "host": "n-62-21-48",
+          "affinity": [
+            12
+          ]
+        },
+        {
+          "rank": 13,
+          "host": "n-62-21-48",
+          "affinity": [
+            13
+          ]
+        },
+        {
+          "rank": 14,
+          "host": "n-62-21-48",
+          "affinity": [
+            14
+          ]
+        },
+        {
+          "rank": 15,
+          "host": "n-62-21-48",
+          "affinity": [
+            15
+          ]
+        },
+        {
+          "rank": 16,
+          "host": "n-62-21-48",
+          "affinity": [
+            16
+          ]
+        },
+        {
+          "rank": 17,
+          "host": "n-62-21-48",
+          "affinity": [
+            17
+          ]
+        },
+        {
+          "rank": 18,
+          "host": "n-62-21-48",
+          "affinity": [
+            18
+          ]
+        },
+        {
+          "rank": 19,
+          "host": "n-62-21-48",
+          "affinity": [
+            19
+          ]
+        },
+        {
+          "rank": 20,
+          "host": "n-62-21-48",
+          "affinity": [
+            20
+          ]
+        },
+        {
+          "rank": 21,
+          "host": "n-62-21-48",
+          "affinity": [
+            21
+          ]
+        },
+        {
+          "rank": 22,
+          "host": "n-62-21-48",
+          "affinity": [
+            22
+          ]
+        },
+        {
+          "rank": 23,
+          "host": "n-62-21-48",
+          "affinity": [
+            23
+          ]
+        },
+        {
+          "rank": 24,
+          "host": "n-62-21-75",
+          "affinity": [
+            0
+          ]
+        },
+        {
+          "rank": 25,
+          "host": "n-62-21-75",
+          "affinity": [
+            1
+          ]
+        },
+        {
+          "rank": 26,
+          "host": "n-62-21-75",
+          "affinity": [
+            2
+          ]
+        },
+        {
+          "rank": 27,
+          "host": "n-62-21-75",
+          "affinity": [
+            3
+          ]
+        },
+        {
+          "rank": 28,
+          "host": "n-62-21-75",
+          "affinity": [
+            4
+          ]
+        },
+        {
+          "rank": 29,
+          "host": "n-62-21-75",
+          "affinity": [
+            5
+          ]
+        },
+        {
+          "rank": 30,
+          "host": "n-62-21-75",
+          "affinity": [
+            6
+          ]
+        },
+        {
+          "rank": 31,
+          "host": "n-62-21-75",
+          "affinity": [
+            7
+          ]
+        }
+      ]
+    },
+    "23+9": {
+      "ranks": 32,
+      "hosts": {
+        "n-62-21-48": 23,
+        "n-62-21-75": 9
+      },
+      "rank_map": [
+        {
+          "rank": 0,
+          "host": "n-62-21-48",
+          "affinity": [
+            0
+          ]
+        },
+        {
+          "rank": 1,
+          "host": "n-62-21-48",
+          "affinity": [
+            1
+          ]
+        },
+        {
+          "rank": 2,
+          "host": "n-62-21-48",
+          "affinity": [
+            2
+          ]
+        },
+        {
+          "rank": 3,
+          "host": "n-62-21-48",
+          "affinity": [
+            3
+          ]
+        },
+        {
+          "rank": 4,
+          "host": "n-62-21-48",
+          "affinity": [
+            4
+          ]
+        },
+        {
+          "rank": 5,
+          "host": "n-62-21-48",
+          "affinity": [
+            5
+          ]
+        },
+        {
+          "rank": 6,
+          "host": "n-62-21-48",
+          "affinity": [
+            6
+          ]
+        },
+        {
+          "rank": 7,
+          "host": "n-62-21-48",
+          "affinity": [
+            7
+          ]
+        },
+        {
+          "rank": 8,
+          "host": "n-62-21-48",
+          "affinity": [
+            8
+          ]
+        },
+        {
+          "rank": 9,
+          "host": "n-62-21-48",
+          "affinity": [
+            9
+          ]
+        },
+        {
+          "rank": 10,
+          "host": "n-62-21-48",
+          "affinity": [
+            10
+          ]
+        },
+        {
+          "rank": 11,
+          "host": "n-62-21-48",
+          "affinity": [
+            11
+          ]
+        },
+        {
+          "rank": 12,
+          "host": "n-62-21-48",
+          "affinity": [
+            12
+          ]
+        },
+        {
+          "rank": 13,
+          "host": "n-62-21-48",
+          "affinity": [
+            13
+          ]
+        },
+        {
+          "rank": 14,
+          "host": "n-62-21-48",
+          "affinity": [
+            14
+          ]
+        },
+        {
+          "rank": 15,
+          "host": "n-62-21-48",
+          "affinity": [
+            15
+          ]
+        },
+        {
+          "rank": 16,
+          "host": "n-62-21-48",
+          "affinity": [
+            16
+          ]
+        },
+        {
+          "rank": 17,
+          "host": "n-62-21-48",
+          "affinity": [
+            17
+          ]
+        },
+        {
+          "rank": 18,
+          "host": "n-62-21-48",
+          "affinity": [
+            18
+          ]
+        },
+        {
+          "rank": 19,
+          "host": "n-62-21-48",
+          "affinity": [
+            19
+          ]
+        },
+        {
+          "rank": 20,
+          "host": "n-62-21-48",
+          "affinity": [
+            20
+          ]
+        },
+        {
+          "rank": 21,
+          "host": "n-62-21-48",
+          "affinity": [
+            21
+          ]
+        },
+        {
+          "rank": 22,
+          "host": "n-62-21-48",
+          "affinity": [
+            22
+          ]
+        },
+        {
+          "rank": 23,
+          "host": "n-62-21-75",
+          "affinity": [
+            0
+          ]
+        },
+        {
+          "rank": 24,
+          "host": "n-62-21-75",
+          "affinity": [
+            1
+          ]
+        },
+        {
+          "rank": 25,
+          "host": "n-62-21-75",
+          "affinity": [
+            2
+          ]
+        },
+        {
+          "rank": 26,
+          "host": "n-62-21-75",
+          "affinity": [
+            3
+          ]
+        },
+        {
+          "rank": 27,
+          "host": "n-62-21-75",
+          "affinity": [
+            4
+          ]
+        },
+        {
+          "rank": 28,
+          "host": "n-62-21-75",
+          "affinity": [
+            5
+          ]
+        },
+        {
+          "rank": 29,
+          "host": "n-62-21-75",
+          "affinity": [
+            6
+          ]
+        },
+        {
+          "rank": 30,
+          "host": "n-62-21-75",
+          "affinity": [
+            7
+          ]
+        },
+        {
+          "rank": 31,
+          "host": "n-62-21-75",
+          "affinity": [
+            8
+          ]
+        }
+      ]
+    },
+    "22+10": {
+      "ranks": 32,
+      "hosts": {
+        "n-62-21-48": 22,
+        "n-62-21-75": 10
+      },
+      "rank_map": [
+        {
+          "rank": 0,
+          "host": "n-62-21-48",
+          "affinity": [
+            0
+          ]
+        },
+        {
+          "rank": 1,
+          "host": "n-62-21-48",
+          "affinity": [
+            1
+          ]
+        },
+        {
+          "rank": 2,
+          "host": "n-62-21-48",
+          "affinity": [
+            2
+          ]
+        },
+        {
+          "rank": 3,
+          "host": "n-62-21-48",
+          "affinity": [
+            3
+          ]
+        },
+        {
+          "rank": 4,
+          "host": "n-62-21-48",
+          "affinity": [
+            4
+          ]
+        },
+        {
+          "rank": 5,
+          "host": "n-62-21-48",
+          "affinity": [
+            5
+          ]
+        },
+        {
+          "rank": 6,
+          "host": "n-62-21-48",
+          "affinity": [
+            6
+          ]
+        },
+        {
+          "rank": 7,
+          "host": "n-62-21-48",
+          "affinity": [
+            7
+          ]
+        },
+        {
+          "rank": 8,
+          "host": "n-62-21-48",
+          "affinity": [
+            8
+          ]
+        },
+        {
+          "rank": 9,
+          "host": "n-62-21-48",
+          "affinity": [
+            9
+          ]
+        },
+        {
+          "rank": 10,
+          "host": "n-62-21-48",
+          "affinity": [
+            10
+          ]
+        },
+        {
+          "rank": 11,
+          "host": "n-62-21-48",
+          "affinity": [
+            11
+          ]
+        },
+        {
+          "rank": 12,
+          "host": "n-62-21-48",
+          "affinity": [
+            12
+          ]
+        },
+        {
+          "rank": 13,
+          "host": "n-62-21-48",
+          "affinity": [
+            13
+          ]
+        },
+        {
+          "rank": 14,
+          "host": "n-62-21-48",
+          "affinity": [
+            14
+          ]
+        },
+        {
+          "rank": 15,
+          "host": "n-62-21-48",
+          "affinity": [
+            15
+          ]
+        },
+        {
+          "rank": 16,
+          "host": "n-62-21-48",
+          "affinity": [
+            16
+          ]
+        },
+        {
+          "rank": 17,
+          "host": "n-62-21-48",
+          "affinity": [
+            17
+          ]
+        },
+        {
+          "rank": 18,
+          "host": "n-62-21-48",
+          "affinity": [
+            18
+          ]
+        },
+        {
+          "rank": 19,
+          "host": "n-62-21-48",
+          "affinity": [
+            19
+          ]
+        },
+        {
+          "rank": 20,
+          "host": "n-62-21-48",
+          "affinity": [
+            20
+          ]
+        },
+        {
+          "rank": 21,
+          "host": "n-62-21-48",
+          "affinity": [
+            21
+          ]
+        },
+        {
+          "rank": 22,
+          "host": "n-62-21-75",
+          "affinity": [
+            0
+          ]
+        },
+        {
+          "rank": 23,
+          "host": "n-62-21-75",
+          "affinity": [
+            1
+          ]
+        },
+        {
+          "rank": 24,
+          "host": "n-62-21-75",
+          "affinity": [
+            2
+          ]
+        },
+        {
+          "rank": 25,
+          "host": "n-62-21-75",
+          "affinity": [
+            3
+          ]
+        },
+        {
+          "rank": 26,
+          "host": "n-62-21-75",
+          "affinity": [
+            4
+          ]
+        },
+        {
+          "rank": 27,
+          "host": "n-62-21-75",
+          "affinity": [
+            5
+          ]
+        },
+        {
+          "rank": 28,
+          "host": "n-62-21-75",
+          "affinity": [
+            6
+          ]
+        },
+        {
+          "rank": 29,
+          "host": "n-62-21-75",
+          "affinity": [
+            7
+          ]
+        },
+        {
+          "rank": 30,
+          "host": "n-62-21-75",
+          "affinity": [
+            8
+          ]
+        },
+        {
+          "rank": 31,
+          "host": "n-62-21-75",
+          "affinity": [
+            9
+          ]
+        }
+      ]
+    },
+    "21+11": {
+      "ranks": 32,
+      "hosts": {
+        "n-62-21-48": 21,
+        "n-62-21-75": 11
+      },
+      "rank_map": [
+        {
+          "rank": 0,
+          "host": "n-62-21-48",
+          "affinity": [
+            0
+          ]
+        },
+        {
+          "rank": 1,
+          "host": "n-62-21-48",
+          "affinity": [
+            1
+          ]
+        },
+        {
+          "rank": 2,
+          "host": "n-62-21-48",
+          "affinity": [
+            2
+          ]
+        },
+        {
+          "rank": 3,
+          "host": "n-62-21-48",
+          "affinity": [
+            3
+          ]
+        },
+        {
+          "rank": 4,
+          "host": "n-62-21-48",
+          "affinity": [
+            4
+          ]
+        },
+        {
+          "rank": 5,
+          "host": "n-62-21-48",
+          "affinity": [
+            5
+          ]
+        },
+        {
+          "rank": 6,
+          "host": "n-62-21-48",
+          "affinity": [
+            6
+          ]
+        },
+        {
+          "rank": 7,
+          "host": "n-62-21-48",
+          "affinity": [
+            7
+          ]
+        },
+        {
+          "rank": 8,
+          "host": "n-62-21-48",
+          "affinity": [
+            8
+          ]
+        },
+        {
+          "rank": 9,
+          "host": "n-62-21-48",
+          "affinity": [
+            9
+          ]
+        },
+        {
+          "rank": 10,
+          "host": "n-62-21-48",
+          "affinity": [
+            10
+          ]
+        },
+        {
+          "rank": 11,
+          "host": "n-62-21-48",
+          "affinity": [
+            11
+          ]
+        },
+        {
+          "rank": 12,
+          "host": "n-62-21-48",
+          "affinity": [
+            12
+          ]
+        },
+        {
+          "rank": 13,
+          "host": "n-62-21-48",
+          "affinity": [
+            13
+          ]
+        },
+        {
+          "rank": 14,
+          "host": "n-62-21-48",
+          "affinity": [
+            14
+          ]
+        },
+        {
+          "rank": 15,
+          "host": "n-62-21-48",
+          "affinity": [
+            15
+          ]
+        },
+        {
+          "rank": 16,
+          "host": "n-62-21-48",
+          "affinity": [
+            16
+          ]
+        },
+        {
+          "rank": 17,
+          "host": "n-62-21-48",
+          "affinity": [
+            17
+          ]
+        },
+        {
+          "rank": 18,
+          "host": "n-62-21-48",
+          "affinity": [
+            18
+          ]
+        },
+        {
+          "rank": 19,
+          "host": "n-62-21-48",
+          "affinity": [
+            19
+          ]
+        },
+        {
+          "rank": 20,
+          "host": "n-62-21-48",
+          "affinity": [
+            20
+          ]
+        },
+        {
+          "rank": 21,
+          "host": "n-62-21-75",
+          "affinity": [
+            0
+          ]
+        },
+        {
+          "rank": 22,
+          "host": "n-62-21-75",
+          "affinity": [
+            1
+          ]
+        },
+        {
+          "rank": 23,
+          "host": "n-62-21-75",
+          "affinity": [
+            2
+          ]
+        },
+        {
+          "rank": 24,
+          "host": "n-62-21-75",
+          "affinity": [
+            3
+          ]
+        },
+        {
+          "rank": 25,
+          "host": "n-62-21-75",
+          "affinity": [
+            4
+          ]
+        },
+        {
+          "rank": 26,
+          "host": "n-62-21-75",
+          "affinity": [
+            5
+          ]
+        },
+        {
+          "rank": 27,
+          "host": "n-62-21-75",
+          "affinity": [
+            6
+          ]
+        },
+        {
+          "rank": 28,
+          "host": "n-62-21-75",
+          "affinity": [
+            7
+          ]
+        },
+        {
+          "rank": 29,
+          "host": "n-62-21-75",
+          "affinity": [
+            8
+          ]
+        },
+        {
+          "rank": 30,
+          "host": "n-62-21-75",
+          "affinity": [
+            9
+          ]
+        },
+        {
+          "rank": 31,
+          "host": "n-62-21-75",
+          "affinity": [
+            10
+          ]
+        }
+      ]
+    },
+    "20+12": {
+      "ranks": 32,
+      "hosts": {
+        "n-62-21-48": 20,
+        "n-62-21-75": 12
+      },
+      "rank_map": [
+        {
+          "rank": 0,
+          "host": "n-62-21-48",
+          "affinity": [
+            0
+          ]
+        },
+        {
+          "rank": 1,
+          "host": "n-62-21-48",
+          "affinity": [
+            1
+          ]
+        },
+        {
+          "rank": 2,
+          "host": "n-62-21-48",
+          "affinity": [
+            2
+          ]
+        },
+        {
+          "rank": 3,
+          "host": "n-62-21-48",
+          "affinity": [
+            3
+          ]
+        },
+        {
+          "rank": 4,
+          "host": "n-62-21-48",
+          "affinity": [
+            4
+          ]
+        },
+        {
+          "rank": 5,
+          "host": "n-62-21-48",
+          "affinity": [
+            5
+          ]
+        },
+        {
+          "rank": 6,
+          "host": "n-62-21-48",
+          "affinity": [
+            6
+          ]
+        },
+        {
+          "rank": 7,
+          "host": "n-62-21-48",
+          "affinity": [
+            7
+          ]
+        },
+        {
+          "rank": 8,
+          "host": "n-62-21-48",
+          "affinity": [
+            8
+          ]
+        },
+        {
+          "rank": 9,
+          "host": "n-62-21-48",
+          "affinity": [
+            9
+          ]
+        },
+        {
+          "rank": 10,
+          "host": "n-62-21-48",
+          "affinity": [
+            10
+          ]
+        },
+        {
+          "rank": 11,
+          "host": "n-62-21-48",
+          "affinity": [
+            11
+          ]
+        },
+        {
+          "rank": 12,
+          "host": "n-62-21-48",
+          "affinity": [
+            12
+          ]
+        },
+        {
+          "rank": 13,
+          "host": "n-62-21-48",
+          "affinity": [
+            13
+          ]
+        },
+        {
+          "rank": 14,
+          "host": "n-62-21-48",
+          "affinity": [
+            14
+          ]
+        },
+        {
+          "rank": 15,
+          "host": "n-62-21-48",
+          "affinity": [
+            15
+          ]
+        },
+        {
+          "rank": 16,
+          "host": "n-62-21-48",
+          "affinity": [
+            16
+          ]
+        },
+        {
+          "rank": 17,
+          "host": "n-62-21-48",
+          "affinity": [
+            17
+          ]
+        },
+        {
+          "rank": 18,
+          "host": "n-62-21-48",
+          "affinity": [
+            18
+          ]
+        },
+        {
+          "rank": 19,
+          "host": "n-62-21-48",
+          "affinity": [
+            19
+          ]
+        },
+        {
+          "rank": 20,
+          "host": "n-62-21-75",
+          "affinity": [
+            0
+          ]
+        },
+        {
+          "rank": 21,
+          "host": "n-62-21-75",
+          "affinity": [
+            1
+          ]
+        },
+        {
+          "rank": 22,
+          "host": "n-62-21-75",
+          "affinity": [
+            2
+          ]
+        },
+        {
+          "rank": 23,
+          "host": "n-62-21-75",
+          "affinity": [
+            3
+          ]
+        },
+        {
+          "rank": 24,
+          "host": "n-62-21-75",
+          "affinity": [
+            4
+          ]
+        },
+        {
+          "rank": 25,
+          "host": "n-62-21-75",
+          "affinity": [
+            5
+          ]
+        },
+        {
+          "rank": 26,
+          "host": "n-62-21-75",
+          "affinity": [
+            6
+          ]
+        },
+        {
+          "rank": 27,
+          "host": "n-62-21-75",
+          "affinity": [
+            7
+          ]
+        },
+        {
+          "rank": 28,
+          "host": "n-62-21-75",
+          "affinity": [
+            8
+          ]
+        },
+        {
+          "rank": 29,
+          "host": "n-62-21-75",
+          "affinity": [
+            9
+          ]
+        },
+        {
+          "rank": 30,
+          "host": "n-62-21-75",
+          "affinity": [
+            10
+          ]
+        },
+        {
+          "rank": 31,
+          "host": "n-62-21-75",
+          "affinity": [
+            11
+          ]
+        }
+      ]
+    },
+    "19+13": {
+      "ranks": 32,
+      "hosts": {
+        "n-62-21-48": 19,
+        "n-62-21-75": 13
+      },
+      "rank_map": [
+        {
+          "rank": 0,
+          "host": "n-62-21-48",
+          "affinity": [
+            0
+          ]
+        },
+        {
+          "rank": 1,
+          "host": "n-62-21-48",
+          "affinity": [
+            1
+          ]
+        },
+        {
+          "rank": 2,
+          "host": "n-62-21-48",
+          "affinity": [
+            2
+          ]
+        },
+        {
+          "rank": 3,
+          "host": "n-62-21-48",
+          "affinity": [
+            3
+          ]
+        },
+        {
+          "rank": 4,
+          "host": "n-62-21-48",
+          "affinity": [
+            4
+          ]
+        },
+        {
+          "rank": 5,
+          "host": "n-62-21-48",
+          "affinity": [
+            5
+          ]
+        },
+        {
+          "rank": 6,
+          "host": "n-62-21-48",
+          "affinity": [
+            6
+          ]
+        },
+        {
+          "rank": 7,
+          "host": "n-62-21-48",
+          "affinity": [
+            7
+          ]
+        },
+        {
+          "rank": 8,
+          "host": "n-62-21-48",
+          "affinity": [
+            8
+          ]
+        },
+        {
+          "rank": 9,
+          "host": "n-62-21-48",
+          "affinity": [
+            9
+          ]
+        },
+        {
+          "rank": 10,
+          "host": "n-62-21-48",
+          "affinity": [
+            10
+          ]
+        },
+        {
+          "rank": 11,
+          "host": "n-62-21-48",
+          "affinity": [
+            11
+          ]
+        },
+        {
+          "rank": 12,
+          "host": "n-62-21-48",
+          "affinity": [
+            12
+          ]
+        },
+        {
+          "rank": 13,
+          "host": "n-62-21-48",
+          "affinity": [
+            13
+          ]
+        },
+        {
+          "rank": 14,
+          "host": "n-62-21-48",
+          "affinity": [
+            14
+          ]
+        },
+        {
+          "rank": 15,
+          "host": "n-62-21-48",
+          "affinity": [
+            15
+          ]
+        },
+        {
+          "rank": 16,
+          "host": "n-62-21-48",
+          "affinity": [
+            16
+          ]
+        },
+        {
+          "rank": 17,
+          "host": "n-62-21-48",
+          "affinity": [
+            17
+          ]
+        },
+        {
+          "rank": 18,
+          "host": "n-62-21-48",
+          "affinity": [
+            18
+          ]
+        },
+        {
+          "rank": 19,
+          "host": "n-62-21-75",
+          "affinity": [
+            0
+          ]
+        },
+        {
+          "rank": 20,
+          "host": "n-62-21-75",
+          "affinity": [
+            1
+          ]
+        },
+        {
+          "rank": 21,
+          "host": "n-62-21-75",
+          "affinity": [
+            2
+          ]
+        },
+        {
+          "rank": 22,
+          "host": "n-62-21-75",
+          "affinity": [
+            3
+          ]
+        },
+        {
+          "rank": 23,
+          "host": "n-62-21-75",
+          "affinity": [
+            4
+          ]
+        },
+        {
+          "rank": 24,
+          "host": "n-62-21-75",
+          "affinity": [
+            5
+          ]
+        },
+        {
+          "rank": 25,
+          "host": "n-62-21-75",
+          "affinity": [
+            6
+          ]
+        },
+        {
+          "rank": 26,
+          "host": "n-62-21-75",
+          "affinity": [
+            7
+          ]
+        },
+        {
+          "rank": 27,
+          "host": "n-62-21-75",
+          "affinity": [
+            8
+          ]
+        },
+        {
+          "rank": 28,
+          "host": "n-62-21-75",
+          "affinity": [
+            9
+          ]
+        },
+        {
+          "rank": 29,
+          "host": "n-62-21-75",
+          "affinity": [
+            10
+          ]
+        },
+        {
+          "rank": 30,
+          "host": "n-62-21-75",
+          "affinity": [
+            11
+          ]
+        },
+        {
+          "rank": 31,
+          "host": "n-62-21-75",
+          "affinity": [
+            12
+          ]
+        }
+      ]
+    },
+    "18+14": {
+      "ranks": 32,
+      "hosts": {
+        "n-62-21-48": 18,
+        "n-62-21-75": 14
+      },
+      "rank_map": [
+        {
+          "rank": 0,
+          "host": "n-62-21-48",
+          "affinity": [
+            0
+          ]
+        },
+        {
+          "rank": 1,
+          "host": "n-62-21-48",
+          "affinity": [
+            1
+          ]
+        },
+        {
+          "rank": 2,
+          "host": "n-62-21-48",
+          "affinity": [
+            2
+          ]
+        },
+        {
+          "rank": 3,
+          "host": "n-62-21-48",
+          "affinity": [
+            3
+          ]
+        },
+        {
+          "rank": 4,
+          "host": "n-62-21-48",
+          "affinity": [
+            4
+          ]
+        },
+        {
+          "rank": 5,
+          "host": "n-62-21-48",
+          "affinity": [
+            5
+          ]
+        },
+        {
+          "rank": 6,
+          "host": "n-62-21-48",
+          "affinity": [
+            6
+          ]
+        },
+        {
+          "rank": 7,
+          "host": "n-62-21-48",
+          "affinity": [
+            7
+          ]
+        },
+        {
+          "rank": 8,
+          "host": "n-62-21-48",
+          "affinity": [
+            8
+          ]
+        },
+        {
+          "rank": 9,
+          "host": "n-62-21-48",
+          "affinity": [
+            9
+          ]
+        },
+        {
+          "rank": 10,
+          "host": "n-62-21-48",
+          "affinity": [
+            10
+          ]
+        },
+        {
+          "rank": 11,
+          "host": "n-62-21-48",
+          "affinity": [
+            11
+          ]
+        },
+        {
+          "rank": 12,
+          "host": "n-62-21-48",
+          "affinity": [
+            12
+          ]
+        },
+        {
+          "rank": 13,
+          "host": "n-62-21-48",
+          "affinity": [
+            13
+          ]
+        },
+        {
+          "rank": 14,
+          "host": "n-62-21-48",
+          "affinity": [
+            14
+          ]
+        },
+        {
+          "rank": 15,
+          "host": "n-62-21-48",
+          "affinity": [
+            15
+          ]
+        },
+        {
+          "rank": 16,
+          "host": "n-62-21-48",
+          "affinity": [
+            16
+          ]
+        },
+        {
+          "rank": 17,
+          "host": "n-62-21-48",
+          "affinity": [
+            17
+          ]
+        },
+        {
+          "rank": 18,
+          "host": "n-62-21-75",
+          "affinity": [
+            0
+          ]
+        },
+        {
+          "rank": 19,
+          "host": "n-62-21-75",
+          "affinity": [
+            1
+          ]
+        },
+        {
+          "rank": 20,
+          "host": "n-62-21-75",
+          "affinity": [
+            2
+          ]
+        },
+        {
+          "rank": 21,
+          "host": "n-62-21-75",
+          "affinity": [
+            3
+          ]
+        },
+        {
+          "rank": 22,
+          "host": "n-62-21-75",
+          "affinity": [
+            4
+          ]
+        },
+        {
+          "rank": 23,
+          "host": "n-62-21-75",
+          "affinity": [
+            5
+          ]
+        },
+        {
+          "rank": 24,
+          "host": "n-62-21-75",
+          "affinity": [
+            6
+          ]
+        },
+        {
+          "rank": 25,
+          "host": "n-62-21-75",
+          "affinity": [
+            7
+          ]
+        },
+        {
+          "rank": 26,
+          "host": "n-62-21-75",
+          "affinity": [
+            8
+          ]
+        },
+        {
+          "rank": 27,
+          "host": "n-62-21-75",
+          "affinity": [
+            9
+          ]
+        },
+        {
+          "rank": 28,
+          "host": "n-62-21-75",
+          "affinity": [
+            10
+          ]
+        },
+        {
+          "rank": 29,
+          "host": "n-62-21-75",
+          "affinity": [
+            11
+          ]
+        },
+        {
+          "rank": 30,
+          "host": "n-62-21-75",
+          "affinity": [
+            12
+          ]
+        },
+        {
+          "rank": 31,
+          "host": "n-62-21-75",
+          "affinity": [
+            13
+          ]
+        }
+      ]
+    },
+    "17+15": {
+      "ranks": 32,
+      "hosts": {
+        "n-62-21-48": 17,
+        "n-62-21-75": 15
+      },
+      "rank_map": [
+        {
+          "rank": 0,
+          "host": "n-62-21-48",
+          "affinity": [
+            0
+          ]
+        },
+        {
+          "rank": 1,
+          "host": "n-62-21-48",
+          "affinity": [
+            1
+          ]
+        },
+        {
+          "rank": 2,
+          "host": "n-62-21-48",
+          "affinity": [
+            2
+          ]
+        },
+        {
+          "rank": 3,
+          "host": "n-62-21-48",
+          "affinity": [
+            3
+          ]
+        },
+        {
+          "rank": 4,
+          "host": "n-62-21-48",
+          "affinity": [
+            4
+          ]
+        },
+        {
+          "rank": 5,
+          "host": "n-62-21-48",
+          "affinity": [
+            5
+          ]
+        },
+        {
+          "rank": 6,
+          "host": "n-62-21-48",
+          "affinity": [
+            6
+          ]
+        },
+        {
+          "rank": 7,
+          "host": "n-62-21-48",
+          "affinity": [
+            7
+          ]
+        },
+        {
+          "rank": 8,
+          "host": "n-62-21-48",
+          "affinity": [
+            8
+          ]
+        },
+        {
+          "rank": 9,
+          "host": "n-62-21-48",
+          "affinity": [
+            9
+          ]
+        },
+        {
+          "rank": 10,
+          "host": "n-62-21-48",
+          "affinity": [
+            10
+          ]
+        },
+        {
+          "rank": 11,
+          "host": "n-62-21-48",
+          "affinity": [
+            11
+          ]
+        },
+        {
+          "rank": 12,
+          "host": "n-62-21-48",
+          "affinity": [
+            12
+          ]
+        },
+        {
+          "rank": 13,
+          "host": "n-62-21-48",
+          "affinity": [
+            13
+          ]
+        },
+        {
+          "rank": 14,
+          "host": "n-62-21-48",
+          "affinity": [
+            14
+          ]
+        },
+        {
+          "rank": 15,
+          "host": "n-62-21-48",
+          "affinity": [
+            15
+          ]
+        },
+        {
+          "rank": 16,
+          "host": "n-62-21-48",
+          "affinity": [
+            16
+          ]
+        },
+        {
+          "rank": 17,
+          "host": "n-62-21-75",
+          "affinity": [
+            0
+          ]
+        },
+        {
+          "rank": 18,
+          "host": "n-62-21-75",
+          "affinity": [
+            1
+          ]
+        },
+        {
+          "rank": 19,
+          "host": "n-62-21-75",
+          "affinity": [
+            2
+          ]
+        },
+        {
+          "rank": 20,
+          "host": "n-62-21-75",
+          "affinity": [
+            3
+          ]
+        },
+        {
+          "rank": 21,
+          "host": "n-62-21-75",
+          "affinity": [
+            4
+          ]
+        },
+        {
+          "rank": 22,
+          "host": "n-62-21-75",
+          "affinity": [
+            5
+          ]
+        },
+        {
+          "rank": 23,
+          "host": "n-62-21-75",
+          "affinity": [
+            6
+          ]
+        },
+        {
+          "rank": 24,
+          "host": "n-62-21-75",
+          "affinity": [
+            7
+          ]
+        },
+        {
+          "rank": 25,
+          "host": "n-62-21-75",
+          "affinity": [
+            8
+          ]
+        },
+        {
+          "rank": 26,
+          "host": "n-62-21-75",
+          "affinity": [
+            9
+          ]
+        },
+        {
+          "rank": 27,
+          "host": "n-62-21-75",
+          "affinity": [
+            10
+          ]
+        },
+        {
+          "rank": 28,
+          "host": "n-62-21-75",
+          "affinity": [
+            11
+          ]
+        },
+        {
+          "rank": 29,
+          "host": "n-62-21-75",
+          "affinity": [
+            12
+          ]
+        },
+        {
+          "rank": 30,
+          "host": "n-62-21-75",
+          "affinity": [
+            13
+          ]
+        },
+        {
+          "rank": 31,
+          "host": "n-62-21-75",
+          "affinity": [
+            14
+          ]
+        }
+      ]
+    },
+    "16+16": {
+      "ranks": 32,
+      "hosts": {
+        "n-62-21-48": 16,
+        "n-62-21-75": 16
+      },
+      "rank_map": [
+        {
+          "rank": 0,
+          "host": "n-62-21-48",
+          "affinity": [
+            0
+          ]
+        },
+        {
+          "rank": 1,
+          "host": "n-62-21-48",
+          "affinity": [
+            1
+          ]
+        },
+        {
+          "rank": 2,
+          "host": "n-62-21-48",
+          "affinity": [
+            2
+          ]
+        },
+        {
+          "rank": 3,
+          "host": "n-62-21-48",
+          "affinity": [
+            3
+          ]
+        },
+        {
+          "rank": 4,
+          "host": "n-62-21-48",
+          "affinity": [
+            4
+          ]
+        },
+        {
+          "rank": 5,
+          "host": "n-62-21-48",
+          "affinity": [
+            5
+          ]
+        },
+        {
+          "rank": 6,
+          "host": "n-62-21-48",
+          "affinity": [
+            6
+          ]
+        },
+        {
+          "rank": 7,
+          "host": "n-62-21-48",
+          "affinity": [
+            7
+          ]
+        },
+        {
+          "rank": 8,
+          "host": "n-62-21-48",
+          "affinity": [
+            8
+          ]
+        },
+        {
+          "rank": 9,
+          "host": "n-62-21-48",
+          "affinity": [
+            9
+          ]
+        },
+        {
+          "rank": 10,
+          "host": "n-62-21-48",
+          "affinity": [
+            10
+          ]
+        },
+        {
+          "rank": 11,
+          "host": "n-62-21-48",
+          "affinity": [
+            11
+          ]
+        },
+        {
+          "rank": 12,
+          "host": "n-62-21-48",
+          "affinity": [
+            12
+          ]
+        },
+        {
+          "rank": 13,
+          "host": "n-62-21-48",
+          "affinity": [
+            13
+          ]
+        },
+        {
+          "rank": 14,
+          "host": "n-62-21-48",
+          "affinity": [
+            14
+          ]
+        },
+        {
+          "rank": 15,
+          "host": "n-62-21-48",
+          "affinity": [
+            15
+          ]
+        },
+        {
+          "rank": 16,
+          "host": "n-62-21-75",
+          "affinity": [
+            0
+          ]
+        },
+        {
+          "rank": 17,
+          "host": "n-62-21-75",
+          "affinity": [
+            1
+          ]
+        },
+        {
+          "rank": 18,
+          "host": "n-62-21-75",
+          "affinity": [
+            2
+          ]
+        },
+        {
+          "rank": 19,
+          "host": "n-62-21-75",
+          "affinity": [
+            3
+          ]
+        },
+        {
+          "rank": 20,
+          "host": "n-62-21-75",
+          "affinity": [
+            4
+          ]
+        },
+        {
+          "rank": 21,
+          "host": "n-62-21-75",
+          "affinity": [
+            5
+          ]
+        },
+        {
+          "rank": 22,
+          "host": "n-62-21-75",
+          "affinity": [
+            6
+          ]
+        },
+        {
+          "rank": 23,
+          "host": "n-62-21-75",
+          "affinity": [
+            7
+          ]
+        },
+        {
+          "rank": 24,
+          "host": "n-62-21-75",
+          "affinity": [
+            8
+          ]
+        },
+        {
+          "rank": 25,
+          "host": "n-62-21-75",
+          "affinity": [
+            9
+          ]
+        },
+        {
+          "rank": 26,
+          "host": "n-62-21-75",
+          "affinity": [
+            10
+          ]
+        },
+        {
+          "rank": 27,
+          "host": "n-62-21-75",
+          "affinity": [
+            11
+          ]
+        },
+        {
+          "rank": 28,
+          "host": "n-62-21-75",
+          "affinity": [
+            12
+          ]
+        },
+        {
+          "rank": 29,
+          "host": "n-62-21-75",
+          "affinity": [
+            13
+          ]
+        },
+        {
+          "rank": 30,
+          "host": "n-62-21-75",
+          "affinity": [
+            14
+          ]
+        },
+        {
+          "rank": 31,
+          "host": "n-62-21-75",
+          "affinity": [
+            15
+          ]
+        }
+      ]
+    }
+  },
+  "settings": {
+    "n": [
+      5000,
+      1000
+    ],
+    "repeats": 4,
+    "samples": 200,
+    "micro": true
+  }
+}

@@ -1,0 +1,18 @@
+#!/bin/bash
+set -e
+#BSUB -J allgatherv_algos
+#BSUB -q hpcintro
+#BSUB -n 48
+#BSUB -R "span[ptile=24]"
+#BSUB -W 30
+#BSUB -o allgather_node_balance/algorithm_study/logs/algo_%J.out
+#BSUB -e allgather_node_balance/algorithm_study/logs/algo_%J.err
+
+cd ~/courses/02616_LSM/gaia
+module load pandas/2.3.0-python-3.12.11
+module load matplotlib/3.10.3-numpy-2.3.1-python-3.12.11
+module load mpi4py/4.0.3-python-3.12.11-openmpi-5.0.8
+export OMP_NUM_THREADS=1
+export OPENBLAS_NUM_THREADS=1
+
+python3 allgather_node_balance/algorithm_study/benchmark.py
