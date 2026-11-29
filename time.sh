@@ -101,6 +101,10 @@
 #  Allgatherv crosses between nodes, and the cluster code's start-up printout
 #  warns that the cluster runs on more than one host. That is expected here.
 #
+#  The mpirun line of the job script is ONE line on purpose: bsub reading a
+#  script from stdin joins a line ending in "\" with the next but keeps the
+#  "\", so every rank got stray " " arguments and argparse stopped (29 Nov).
+#
 #  hpcintro (bqueues -l hpcintro, 26 Nov): run limit 240 min (the walltime
 #  can't go above it). LSF puts all
 #  nodes of one job on the same CPU model and in one enclosure (RES_REQ
@@ -384,9 +388,7 @@ for P in $RANKS; do
 module load ${MODULES}
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 MPLBACKEND=Agg PYTHONUNBUFFERED=1
 echo "=== ${NAME}: ${C} cluster(s) of ${n} stars, ${P} ranks on \${LSB_MCPU_HOSTS}, ${SCRIPT}, as many steps as fit in ${TIME_LIMIT} s"
-mpirun --report-bindings -np ${P} python3 ${SCRIPT} \\
-    --data ${DATA} --steps 1000000000 --time-limit ${TIME_LIMIT} \\
-    --tile-rows 0 --merge-radius ${MERGE_RADIUS} --run-name ${NAME} ${CLUSTER_OPTION} ${IO_OPTIONS} ${EXTRA_TEXT}
+mpirun --report-bindings -np ${P} python3 ${SCRIPT} --data ${DATA} --steps 1000000000 --time-limit ${TIME_LIMIT} --tile-rows 0 --merge-radius ${MERGE_RADIUS} --run-name ${NAME} ${CLUSTER_OPTION} ${IO_OPTIONS} ${EXTRA_TEXT}
 EOF
 )
     if $DRY_RUN; then

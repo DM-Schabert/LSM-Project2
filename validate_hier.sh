@@ -7,8 +7,9 @@
 #  variant with the same options, and compares the final states:
 #      none, allgather  must be bit-identical to v1
 #      ring, shm        must match within TOL (default 1e-9), same merges
-#  Before this job, the data file must exist (./time.sh 480 --dry-run makes
-#  it, or python3 IO_Improvements/MakeClusters.py --clusters 1 --n 480).
+#  Before this job, the data file must exist. Make it with
+#  python3 IO_Improvements/MakeClusters.py --clusters 1 --n 480, or by any
+#  real (not --dry-run) ./time.sh 480 call: --dry-run only prints the command.
 #  Change P / DATA / STEPS below or in the environment.
 # =============================================================================
 #BSUB -J validate_hier
@@ -37,8 +38,8 @@ mpirun -np "$P" python3 ParallelImplementation.py $OPTS --save-final "$OUT/v1.cs
 failed=0
 for v in none allgather ring shm; do
     echo "=== --hier $v"
-    mpirun --report-bindings -np "$P" python3 HierarchicalImplementation.py --hier "$v" $OPTS \
-        --save-final "$OUT/$v.csv" | grep -E "MPI:|Variant|ms/step|Placement"
+    # one line: bsub < script mangles lines that end in a backslash
+    mpirun --report-bindings -np "$P" python3 HierarchicalImplementation.py --hier "$v" $OPTS --save-final "$OUT/$v.csv" 2>&1 | grep -E "MPI:|Variant|ms/step|Placement|Error|error:"
     flag=""; [[ $v == none || $v == allgather ]] && flag="--exact"
     python3 compare_final.py "$OUT/v1.csv" "$OUT/$v.csv" --tol "$TOL" $flag || failed=$((failed + 1))
 done
