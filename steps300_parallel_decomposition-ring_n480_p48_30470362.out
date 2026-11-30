@@ -1,0 +1,84 @@
+=== steps300_parallel_decomposition-ring_n480_p48: 1 cluster(s) of 480 stars, 48 ranks on n-62-21-75 24 n-62-21-76 24 , ParallelImplementation.py, as many steps as fit in 300 s
+MPI: 48 ranks on 2 host(s): n-62-21-75, n-62-21-76
+Mode: custom (time limit 300 s, at most 1.000.000.000 steps)
+Decomposition: ring on a 1-D periodic Cartesian communicator (overlap); kernel tile rows: auto
+Loaded 480 stars from gaia_subsets/gaia_clusters_C1_n480.csv; 10-10 stars per rank
+Total mass: 550.8 M_sun
+Initial mean distance to centre of mass: 33.990 pc
+Merging stars closer than 0.001 pc
+Iteration 3.252: 1 star(s) merged, 479 left
+Stopped early (time_limit) after 34.547 of 1.000.000.000 steps, 285.0 s into a 300 s limit. Saving what we have.
+Final mean distance to centre of mass: 20.960 pc
+Stars: 480 at start, 479 at end (1 merged away)
+Total momentum at end: [-0. -0. -0.] M_sun·km/s (starts at 0)
+Simulated 34.547 steps (337.80 Myr) in 283.40 s (8.20 ms/step, slowest rank)
+
+Performance (custom, stopped early: time_limit, 34547 iterations)
+  total         285.035 s
+  load            0.012 s
+  simulation    283.397 s
+    forces      189.021 s
+    merge         0.003 s
+    integrate     0.398 s
+  plotting        0.000 s
+  output          0.001 s
+  4.186e+07 interactions/s · ~0.84 GFLOP/s · model bandwidth 1.34 GB/s · peak memory 277 MB
+  communication   72.334 s (slowest rank) · sync 84.572 s · load imbalance (forces max/mean) 1.249
+Added run 'steps300_parallel_decomposition-ring_n480_p48' to results.csv
+
+------------------------------------------------------------
+Sender: LSF System <lsfadmin@hpc.dtu.dk>
+Subject: Job 30470362: <steps300_parallel_decomposition-ring_n480_p48> in cluster <dcc> Done
+
+Job <steps300_parallel_decomposition-ring_n480_p48> was submitted from host <n-62-9-40> by user <s123142> in cluster <dcc> at Sun Nov 29 17:03:56 2026
+Job was executed on host(s) <24*n-62-21-75>, in queue <hpcintro>, as user <s123142> in cluster <dcc> at Sun Nov 29 18:16:43 2026
+                            <24*n-62-21-76>
+</zhome/a7/8/77238> was used as the home directory.
+</zhome/a7/8/77238/HPC_Course/LargeModels/LSM2Stars> was used as the working directory.
+Started at Sun Nov 29 18:16:43 2026
+Terminated at Sun Nov 29 18:23:52 2026
+Results reported at Sun Nov 29 18:23:52 2026
+
+Your job looked like:
+
+------------------------------------------------------------
+# LSBATCH: User input
+#!/bin/bash
+#BSUB -J steps300_parallel_decomposition-ring_n480_p48
+#BSUB -q hpcintro
+#BSUB -n 48
+#BSUB -R "span[ptile=24]"
+#BSUB -R "rusage[mem=2GB]"
+#BSUB -W 0:07
+#BSUB -o steps300_parallel_decomposition-ring_n480_p48_%J.out
+#BSUB -e steps300_parallel_decomposition-ring_n480_p48_%J.err
+module load pandas/2.3.0-python-3.12.11 matplotlib/3.10.3-numpy-2.3.1-python-3.12.11 mpi4py/4.0.3-python-3.12.11-openmpi-5.0.8
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 MPLBACKEND=Agg PYTHONUNBUFFERED=1
+echo "=== steps300_parallel_decomposition-ring_n480_p48: 1 cluster(s) of 480 stars, 48 ranks on ${LSB_MCPU_HOSTS}, ParallelImplementation.py, as many steps as fit in 300 s"
+mpirun --report-bindings -np 48 python3 ParallelImplementation.py --data gaia_subsets/gaia_clusters_C1_n480.csv --steps 1000000000 --time-limit 300 --tile-rows 0 --merge-radius 0.001 --run-name steps300_parallel_decomposition-ring_n480_p48   --decomposition ring
+
+------------------------------------------------------------
+
+Successfully completed.
+
+Resource usage summary:
+
+    CPU time :                                   13704.90 sec.
+    Max Memory :                                 10350 MB
+    Average Memory :                             6026.83 MB
+    Total Requested Memory :                     98304.00 MB
+    Delta Memory :                               87954.00 MB
+    Max Swap :                                   -
+    Max Processes :                              55
+    Max Threads :                                171
+    Run time :                                   429 sec.
+    Turnaround time :                            4796 sec.
+
+The output (if any) is above this job summary.
+
+
+
+PS:
+
+Read file <steps300_parallel_decomposition-ring_n480_p48_30470362.err> for stderr output of this job.
+

@@ -1,0 +1,88 @@
+=== steps300_hier_hier-ring_n4800_p48: 1 cluster(s) of 4800 stars, 48 ranks on n-62-21-76 24 n-62-21-46 24 , HierarchicalImplementation.py, as many steps as fit in 300 s
+MPI: 48 ranks on 2 host(s); 2 node(s) of 24 ranks
+Variant: hier_ring (2 rounds per force evaluation, 1 over the network); kernel tile rows: auto
+Mode: custom (time limit 300 s, at most 1000000000 steps)
+Loaded 4800 stars from gaia_subsets/gaia_clusters_C1_n4800.csv
+Iteration 877: 1 star(s) merged, 4799 left
+Iteration 1279: 1 star(s) merged, 4798 left
+Iteration 1329: 1 star(s) merged, 4797 left
+Iteration 1528: 1 star(s) merged, 4796 left
+Iteration 1561: 1 star(s) merged, 4795 left
+Iteration 1689: 1 star(s) merged, 4794 left
+Iteration 1943: 1 star(s) merged, 4793 left
+Iteration 2427: 1 star(s) merged, 4792 left
+Iteration 3073: 1 star(s) merged, 4791 left
+Iteration 3226: 1 star(s) merged, 4790 left
+Stopped early (time_limit) after 3988 of 1000000000 steps
+Stars: 4800 at start, 4790 at end
+Simulated 3988 steps in 284.69 s (71.387 ms/step, slowest rank)
+
+Performance (custom, stopped early: time_limit, 3988 iterations)
+  total         284.982 s
+  load            0.052 s
+  simulation    284.690 s
+    forces      274.654 s
+    merge         0.057 s
+    integrate     0.072 s
+  plotting        0.000 s
+  output          0.001 s
+  3.346e+08 interactions/s · ~6.69 GFLOP/s · model bandwidth 10.71 GB/s · peak memory 300 MB
+  communication   11.015 s (slowest rank) · sync 15.250 s
+Added run 'steps300_hier_hier-ring_n4800_p48' to results.csv
+
+------------------------------------------------------------
+Sender: LSF System <lsfadmin@hpc.dtu.dk>
+Subject: Job 30470359: <steps300_hier_hier-ring_n4800_p48> in cluster <dcc> Done
+
+Job <steps300_hier_hier-ring_n4800_p48> was submitted from host <n-62-9-40> by user <s123142> in cluster <dcc> at Sun Nov 29 17:03:46 2026
+Job was executed on host(s) <24*n-62-21-76>, in queue <hpcintro>, as user <s123142> in cluster <dcc> at Sun Nov 29 17:52:55 2026
+                            <24*n-62-21-46>
+</zhome/a7/8/77238> was used as the home directory.
+</zhome/a7/8/77238/HPC_Course/LargeModels/LSM2Stars> was used as the working directory.
+Started at Sun Nov 29 17:52:55 2026
+Terminated at Sun Nov 29 18:01:09 2026
+Results reported at Sun Nov 29 18:01:09 2026
+
+Your job looked like:
+
+------------------------------------------------------------
+# LSBATCH: User input
+#!/bin/bash
+#BSUB -J steps300_hier_hier-ring_n4800_p48
+#BSUB -q hpcintro
+#BSUB -n 48
+#BSUB -R "span[ptile=24]"
+#BSUB -R "rusage[mem=2GB]"
+#BSUB -W 0:07
+#BSUB -o steps300_hier_hier-ring_n4800_p48_%J.out
+#BSUB -e steps300_hier_hier-ring_n4800_p48_%J.err
+module load pandas/2.3.0-python-3.12.11 matplotlib/3.10.3-numpy-2.3.1-python-3.12.11 mpi4py/4.0.3-python-3.12.11-openmpi-5.0.8
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 MPLBACKEND=Agg PYTHONUNBUFFERED=1
+echo "=== steps300_hier_hier-ring_n4800_p48: 1 cluster(s) of 4800 stars, 48 ranks on ${LSB_MCPU_HOSTS}, HierarchicalImplementation.py, as many steps as fit in 300 s"
+mpirun --report-bindings -np 48 python3 HierarchicalImplementation.py --data gaia_subsets/gaia_clusters_C1_n4800.csv --steps 1000000000 --time-limit 300 --tile-rows 0 --merge-radius 0.001 --run-name steps300_hier_hier-ring_n4800_p48   --hier ring
+
+------------------------------------------------------------
+
+Successfully completed.
+
+Resource usage summary:
+
+    CPU time :                                   13755.00 sec.
+    Max Memory :                                 10986 MB
+    Average Memory :                             5698.43 MB
+    Total Requested Memory :                     98304.00 MB
+    Delta Memory :                               87318.00 MB
+    Max Swap :                                   -
+    Max Processes :                              55
+    Max Threads :                                171
+    Run time :                                   494 sec.
+    Turnaround time :                            3443 sec.
+
+The output (if any) is above this job summary.
+
+
+
+PS:
+
+Read file <steps300_hier_hier-ring_n4800_p48_30470359.err> for stderr output of this job.
+

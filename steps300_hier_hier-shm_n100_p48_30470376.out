@@ -1,0 +1,78 @@
+=== steps300_hier_hier-shm_n100_p48: 1 cluster(s) of 100 stars, 48 ranks on n-62-21-47 24 n-62-21-77 24 , HierarchicalImplementation.py, as many steps as fit in 300 s
+MPI: 48 ranks on 2 host(s); 2 node(s) of 24 ranks
+Variant: hier_shm (2 rounds per force evaluation, 1 over the network); kernel tile rows: auto
+Mode: custom (time limit 300 s, at most 1000000000 steps)
+Loaded 100 stars from gaia_subsets/gaia_clusters_C1_n100.csv
+Stopped early (time_limit) after 614513 of 1000000000 steps
+Stars: 100 at start, 100 at end
+Simulated 614513 steps in 264.42 s (0.430 ms/step, slowest rank)
+
+Performance (custom, stopped early: time_limit, 614513 iterations)
+  total         285.112 s
+  load            0.010 s
+  simulation    264.423 s
+    forces      152.398 s
+    merge         0.000 s
+    integrate     5.686 s
+  plotting        0.000 s
+  output          0.004 s
+  3.992e+07 interactions/s · ~0.80 GFLOP/s · model bandwidth 1.28 GB/s · peak memory 314 MB
+  communication   52.546 s (slowest rank) · sync 75.982 s
+Added run 'steps300_hier_hier-shm_n100_p48' to results.csv
+
+------------------------------------------------------------
+Sender: LSF System <lsfadmin@hpc.dtu.dk>
+Subject: Job 30470376: <steps300_hier_hier-shm_n100_p48> in cluster <dcc> Done
+
+Job <steps300_hier_hier-shm_n100_p48> was submitted from host <n-62-9-40> by user <s123142> in cluster <dcc> at Sun Nov 29 17:04:28 2026
+Job was executed on host(s) <24*n-62-21-47>, in queue <hpcintro>, as user <s123142> in cluster <dcc> at Sun Nov 29 19:37:52 2026
+                            <24*n-62-21-77>
+</zhome/a7/8/77238> was used as the home directory.
+</zhome/a7/8/77238/HPC_Course/LargeModels/LSM2Stars> was used as the working directory.
+Started at Sun Nov 29 19:37:52 2026
+Terminated at Sun Nov 29 19:45:22 2026
+Results reported at Sun Nov 29 19:45:22 2026
+
+Your job looked like:
+
+------------------------------------------------------------
+# LSBATCH: User input
+#!/bin/bash
+#BSUB -J steps300_hier_hier-shm_n100_p48
+#BSUB -q hpcintro
+#BSUB -n 48
+#BSUB -R "span[ptile=24]"
+#BSUB -R "rusage[mem=2GB]"
+#BSUB -W 0:07
+#BSUB -o steps300_hier_hier-shm_n100_p48_%J.out
+#BSUB -e steps300_hier_hier-shm_n100_p48_%J.err
+module load pandas/2.3.0-python-3.12.11 matplotlib/3.10.3-numpy-2.3.1-python-3.12.11 mpi4py/4.0.3-python-3.12.11-openmpi-5.0.8
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 MPLBACKEND=Agg PYTHONUNBUFFERED=1
+echo "=== steps300_hier_hier-shm_n100_p48: 1 cluster(s) of 100 stars, 48 ranks on ${LSB_MCPU_HOSTS}, HierarchicalImplementation.py, as many steps as fit in 300 s"
+mpirun --report-bindings -np 48 python3 HierarchicalImplementation.py --data gaia_subsets/gaia_clusters_C1_n100.csv --steps 1000000000 --time-limit 300 --tile-rows 0 --merge-radius 0.001 --run-name steps300_hier_hier-shm_n100_p48   --hier shm
+
+------------------------------------------------------------
+
+Successfully completed.
+
+Resource usage summary:
+
+    CPU time :                                   13765.00 sec.
+    Max Memory :                                 11266 MB
+    Average Memory :                             6197.57 MB
+    Total Requested Memory :                     98304.00 MB
+    Delta Memory :                               87038.00 MB
+    Max Swap :                                   -
+    Max Processes :                              55
+    Max Threads :                                171
+    Run time :                                   450 sec.
+    Turnaround time :                            9654 sec.
+
+The output (if any) is above this job summary.
+
+
+
+PS:
+
+Read file <steps300_hier_hier-shm_n100_p48_30470376.err> for stderr output of this job.
+
