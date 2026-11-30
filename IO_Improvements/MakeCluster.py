@@ -86,7 +86,9 @@ def load_gaia(csv_path: Path) -> pd.DataFrame:
             import GaiaSubsetSelection as gss  # imports plotly at the top
             data, _ = gss.load_gaia_data(csv_path)
             return data
-        except ImportError:
+        except (ImportError, SyntaxError) as exc:  # no plotly, or a broken GaiaSubsetSelection.py
+            print(f"GaiaSubsetSelection.py not usable ({type(exc).__name__}); "
+                  f"loading with isoeff/make_subset.py (same code)")
             from isoeff.make_subset import _load_gaia_data
             return _load_gaia_data(csv_path)
     finally:
