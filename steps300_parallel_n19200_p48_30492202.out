@@ -1,0 +1,83 @@
+=== steps300_parallel_n19200_p48: 1 cluster(s) of 19200 stars, 48 ranks on n-62-21-75 24 n-62-21-77 24 , ParallelImplementation.py, as many steps as fit in 300 s
+MPI: 48 ranks on 2 host(s): n-62-21-75, n-62-21-77
+Mode: custom (time limit 300 s, at most 1.000.000.000 steps)
+Decomposition: allgather (replicated positions); kernel tile rows: auto
+Loaded 19.200 stars from gaia_subsets/gaia_clusters_C1_n19200.csv; 400-400 stars per rank
+Total mass: 22741.5 M_sun
+Initial mean distance to centre of mass: 130.725 pc
+Merging stars closer than 0.001 pc
+Stopped early (time_limit) after 326 of 1.000.000.000 steps, 284.4 s into a 300 s limit. Saving what we have.
+Final mean distance to centre of mass: 130.712 pc
+Stars: 19.200 at start, 19.200 at end (0 merged away)
+Total momentum at end: [ 0. -0.  0.] M_sun·km/s (starts at 0)
+Simulated 326 steps (3.19 Myr) in 284.07 s (871.39 ms/step, slowest rank)
+
+Performance (custom, stopped early: time_limit, 326 iterations)
+  total         284.447 s
+  load            0.100 s
+  simulation    284.074 s
+    forces      282.082 s
+    merge         0.000 s
+    integrate     0.011 s
+  plotting        0.000 s
+  output          0.002 s
+  4.260e+08 interactions/s · ~8.52 GFLOP/s · model bandwidth 13.63 GB/s · peak memory 306 MB
+  communication    0.380 s (slowest rank) · sync 37.709 s · load imbalance (forces max/mean) 1.072
+Added run 'steps300_parallel_n19200_p48' to results.csv
+
+------------------------------------------------------------
+Sender: LSF System <lsfadmin@hpc.dtu.dk>
+Subject: Job 30492202: <steps300_parallel_n19200_p48> in cluster <dcc> Done
+
+Job <steps300_parallel_n19200_p48> was submitted from host <n-62-27-20> by user <s123142> in cluster <dcc> at Mon Nov 30 17:58:03 2026
+Job was executed on host(s) <24*n-62-21-75>, in queue <hpcintro>, as user <s123142> in cluster <dcc> at Mon Nov 30 18:06:29 2026
+                            <24*n-62-21-77>
+</zhome/a7/8/77238> was used as the home directory.
+</zhome/a7/8/77238/HPC_Course/LargeModels/LSM2Stars> was used as the working directory.
+Started at Mon Nov 30 18:06:29 2026
+Terminated at Mon Nov 30 18:14:24 2026
+Results reported at Mon Nov 30 18:14:24 2026
+
+Your job looked like:
+
+------------------------------------------------------------
+# LSBATCH: User input
+#!/bin/bash
+#BSUB -J steps300_parallel_n19200_p48
+#BSUB -q hpcintro
+#BSUB -n 48
+#BSUB -R "span[ptile=24]"
+#BSUB -R "rusage[mem=2GB]"
+#BSUB -W 0:07
+#BSUB -o steps300_parallel_n19200_p48_%J.out
+#BSUB -e steps300_parallel_n19200_p48_%J.err
+module load pandas/2.3.0-python-3.12.11 matplotlib/3.10.3-numpy-2.3.1-python-3.12.11 mpi4py/4.0.3-python-3.12.11-openmpi-5.0.8
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 MPLBACKEND=Agg PYTHONUNBUFFERED=1
+echo "=== steps300_parallel_n19200_p48: 1 cluster(s) of 19200 stars, 48 ranks on ${LSB_MCPU_HOSTS}, ParallelImplementation.py, as many steps as fit in 300 s"
+mpirun --report-bindings -np 48 python3 ParallelImplementation.py --data gaia_subsets/gaia_clusters_C1_n19200.csv --steps 1000000000 --time-limit 300 --tile-rows 0 --merge-radius 0.001 --run-name steps300_parallel_n19200_p48   
+
+------------------------------------------------------------
+
+Successfully completed.
+
+Resource usage summary:
+
+    CPU time :                                   13712.00 sec.
+    Max Memory :                                 11578 MB
+    Average Memory :                             6437.14 MB
+    Total Requested Memory :                     98304.00 MB
+    Delta Memory :                               86726.00 MB
+    Max Swap :                                   -
+    Max Processes :                              55
+    Max Threads :                                171
+    Run time :                                   475 sec.
+    Turnaround time :                            981 sec.
+
+The output (if any) is above this job summary.
+
+
+
+PS:
+
+Read file <steps300_parallel_n19200_p48_30492202.err> for stderr output of this job.
+
