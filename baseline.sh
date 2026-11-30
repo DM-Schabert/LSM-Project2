@@ -28,6 +28,9 @@
 #            First: bsub < validate_hier.sh (all variants against v1).
 #    hier96  the same ladder on 4 nodes, N = 4 800 and 480 (only if the
 #            probe shows 96-rank jobs start)                               (12)
+#    big     2 nodes, N = 19 200 and 9 600: v1, v2, v1 with tiles as small
+#            as v2's blocks (--tile-rows N/2304), v3a, v3b, v3c. Separates
+#            the cache effect of small blocks from the ring itself        (12)
 #
 #  Afterwards:  ./time.sh --summary 100 / 480 / 960 / 1440 / 1920 / 4800
 # =============================================================================
@@ -44,11 +47,11 @@ for arg in "$@"; do
         --list)    LIST=true ;;
         -h|--help) sed -n '2,/^# ====/p' "$0"; exit 0 ;;
         all)       blocks+=(1 2 3 4 5) ;;
-        1|2|3|4|5|io|repeat|probe|hier|hier96) blocks+=("$arg") ;;
-        *) echo "Unknown block '$arg' (1-5, io, repeat, probe, hier, hier96, all)" >&2; exit 1 ;;
+        1|2|3|4|5|io|repeat|probe|hier|hier96|big) blocks+=("$arg") ;;
+        *) echo "Unknown block '$arg' (1-5, io, repeat, probe, hier, hier96, big, all)" >&2; exit 1 ;;
     esac
 done
-$LIST && blocks=(probe 1 2 3 4 5 io repeat hier hier96)
+$LIST && blocks=(probe 1 2 3 4 5 io repeat hier hier96 big)
 [ ${#blocks[@]} -gt 0 ] || { sed -n '2,/^# ====/p' "$0"; exit 1; }
 
 # run [VAR=value ...] N "ranks" [time.sh options] [-- program options]
@@ -127,6 +130,17 @@ block_hier() {     # 2 nodes: 2 rounds per force evaluation instead of 47
 
 block_hier96() {   # 4 nodes: 4 rounds instead of 95 (N = 100 would be ~1 star per rank)
     hier_ladder "96" 4800 480
+}
+
+block_big() {      # 2 nodes, larger N: once the kernel dominates, is the ring's gain the cache or the ring?
+    for n in 19200 9600; do
+        run "$n" "48" --program parallel                                  # v1
+        run "$n" "48" --program parallel -- --decomposition ring          # v2 flat ring
+        run "$n" "48" --program parallel -- --tile-rows $(( n / 2304 ))   # v1, tiles as small as v2's blocks
+        for v in allgather ring shm; do
+            run "$n" "48" --program hier -- --hier "$v"                   # v3a, v3b, v3c
+        done
+    done
 }
 
 for b in "${blocks[@]}"; do
