@@ -1,0 +1,225 @@
+=== balance: 48 ranks on n-62-21-46 24 n-62-21-75 24 
+
+=== N = 19200, --balance off
+MPI: 48 ranks on 2 host(s); 2 node(s) of 24 ranks
+Saved the per-step trace (48 ranks x 200 steps) to balance_30504470/trace_off_n19200.npz
+Simulated 200 steps in 202.48 s (1012.424 ms/step, slowest rank)
+
+=== N = 19200, --balance static
+MPI: 48 ranks on 2 host(s); 2 node(s) of 24 ranks
+Saved the per-step trace (48 ranks x 200 steps) to balance_30504470/trace_static_n19200.npz
+Simulated 200 steps in 179.13 s (895.663 ms/step, slowest rank)
+  load balancing: 1 check(s), 1 move(s), 501 star(s) moved, last predicted gain 6.3 %, stars per rank now 375-428
+
+=== N = 19200, --balance dynamic
+MPI: 48 ranks on 2 host(s); 2 node(s) of 24 ranks
+Saved the per-step trace (48 ranks x 200 steps) to balance_30504470/trace_dynamic_n19200.npz
+Simulated 200 steps in 166.59 s (832.945 ms/step, slowest rank)
+  load balancing: 19 check(s), 2 move(s), 580 star(s) moved, last predicted gain 1.4 %, stars per rank now 375-431
+
+=== N = 9600, --balance off
+MPI: 48 ranks on 2 host(s); 2 node(s) of 24 ranks
+Saved the per-step trace (48 ranks x 600 steps) to balance_30504470/trace_off_n9600.npz
+Simulated 600 steps in 138.22 s (230.372 ms/step, slowest rank)
+
+=== N = 9600, --balance static
+MPI: 48 ranks on 2 host(s); 2 node(s) of 24 ranks
+Saved the per-step trace (48 ranks x 600 steps) to balance_30504470/trace_static_n9600.npz
+Simulated 600 steps in 132.77 s (221.286 ms/step, slowest rank)
+  load balancing: 1 check(s), 1 move(s), 243 star(s) moved, last predicted gain 7.1 %, stars per rank now 186-214
+
+=== N = 9600, --balance dynamic
+MPI: 48 ranks on 2 host(s); 2 node(s) of 24 ranks
+Saved the per-step trace (48 ranks x 600 steps) to balance_30504470/trace_dynamic_n9600.npz
+Simulated 600 steps in 132.51 s (220.844 ms/step, slowest rank)
+  load balancing: 59 check(s), 44 move(s), 1589 star(s) moved, last predicted gain 2.0 %, stars per rank now 170-217
+
+=== steady state (steps after 30), from the traces
+     N  balance  ms/step  vs off   forces min/mean/max (ms)  stars min-max  hosts
+ 19200      off    977.6   +0.0%    757.0    813.7    957.2    400-400     n-62-21-46;n-62-21-75
+ 19200   static    893.4   -8.6%    795.8    808.6    891.9    375-428     n-62-21-46;n-62-21-75
+ 19200  dynamic    823.1  -15.8%    768.6    807.4    817.7    375-431     n-62-21-46;n-62-21-75
+  9600      off    230.6   +0.0%    194.9    211.0    226.4    200-200     n-62-21-46;n-62-21-75
+  9600   static    221.2   -4.1%    201.3    209.1    216.6    186-214     n-62-21-46;n-62-21-75
+  9600  dynamic    220.6   -4.3%    209.3    210.4    211.1    170-217     n-62-21-46;n-62-21-75
+
+=== balance_30504470/trace_dynamic_n19200.npz
+balance_30504470/trace_dynamic_n19200.npz: hier_none_v1 on gaia_subsets/gaia_clusters_C1_n19200.csv, 48 ranks on 2 node(s), 170 steps after skipping 30, tile rows 0
+step (slowest rank, incl. stop check): mean 823.1 ms, median 820.8, min 815.3, max 848.8
+force time per rank and step: mean 807.4 ms; time in MPI calls per rank and step: mean 15.3 ms, min over ranks 5.1 ms
+
+Waiting caused by the slowest rank, per step (forces only):
+  slowest minus average, mean over steps:   14.2 ms  (1.7 % of a step)
+  systematic (slowest rank's mean - all ranks' mean):   10.3 ms
+  step-to-step (the rest):    3.9 ms
+
+Per node: mean force time per step, and how often the step's slowest rank is there
+  n-62-21-46      24 ranks  forces    805.9 ms (ranks 796.6-814.4)  slowest rank there in  21.8 % of steps (fair share 50 %)
+  n-62-21-75      24 ranks  forces    809.0 ms (ranks 768.6-817.7)  slowest rank there in  78.2 % of steps (fair share 50 %)
+
+=== balance_30504470/trace_dynamic_n9600.npz
+balance_30504470/trace_dynamic_n9600.npz: hier_none_v1 on gaia_subsets/gaia_clusters_C1_n9600.csv, 48 ranks on 2 node(s), 570 steps after skipping 30, tile rows 0
+step (slowest rank, incl. stop check): mean 220.6 ms, median 217.3, min 214.0, max 781.8
+force time per rank and step: mean 210.4 ms; time in MPI calls per rank and step: mean 9.8 ms, min over ranks 9.0 ms
+
+Waiting caused by the slowest rank, per step (forces only):
+  slowest minus average, mean over steps:    8.6 ms  (3.9 % of a step)
+  systematic (slowest rank's mean - all ranks' mean):    0.7 ms
+  step-to-step (the rest):    7.8 ms
+
+Per node: mean force time per step, and how often the step's slowest rank is there
+  n-62-21-46      24 ranks  forces    210.3 ms (ranks 209.3-211.1)  slowest rank there in  54.4 % of steps (fair share 50 %)
+  n-62-21-75      24 ranks  forces    210.5 ms (ranks 210.0-211.1)  slowest rank there in  45.6 % of steps (fair share 50 %)
+
+=== balance_30504470/trace_off_n19200.npz
+balance_30504470/trace_off_n19200.npz: hier_none_v1 on gaia_subsets/gaia_clusters_C1_n19200.csv, 48 ranks on 2 node(s), 170 steps after skipping 30, tile rows 0
+step (slowest rank, incl. stop check): mean 977.6 ms, median 957.8, min 954.2, max 1902.9
+force time per rank and step: mean 813.7 ms; time in MPI calls per rank and step: mean 162.8 ms, min over ranks 19.3 ms
+
+Waiting caused by the slowest rank, per step (forces only):
+  slowest minus average, mean over steps:  160.4 ms  (16.4 % of a step)
+  systematic (slowest rank's mean - all ranks' mean):  143.5 ms
+  step-to-step (the rest):   16.9 ms
+
+Per node: mean force time per step, and how often the step's slowest rank is there
+  n-62-21-46      24 ranks  forces    859.1 ms (ranks 845.1-957.2)  slowest rank there in 100.0 % of steps (fair share 50 %)
+  n-62-21-75      24 ranks  forces    768.2 ms (ranks 757.0-779.9)  slowest rank there in   0.0 % of steps (fair share 50 %)
+
+=== balance_30504470/trace_off_n9600.npz
+balance_30504470/trace_off_n9600.npz: hier_none_v1 on gaia_subsets/gaia_clusters_C1_n9600.csv, 48 ranks on 2 node(s), 570 steps after skipping 30, tile rows 0
+step (slowest rank, incl. stop check): mean 230.6 ms, median 227.7, min 225.9, max 808.0
+force time per rank and step: mean 211.0 ms; time in MPI calls per rank and step: mean 19.5 ms, min over ranks 4.0 ms
+
+Waiting caused by the slowest rank, per step (forces only):
+  slowest minus average, mean over steps:   18.5 ms  (8.0 % of a step)
+  systematic (slowest rank's mean - all ranks' mean):   15.5 ms
+  step-to-step (the rest):    3.1 ms
+
+Per node: mean force time per step, and how often the step's slowest rank is there
+  n-62-21-46      24 ranks  forces    222.2 ms (ranks 212.1-226.4)  slowest rank there in  99.8 % of steps (fair share 50 %)
+  n-62-21-75      24 ranks  forces    199.7 ms (ranks 194.9-203.0)  slowest rank there in   0.2 % of steps (fair share 50 %)
+
+=== balance_30504470/trace_static_n19200.npz
+balance_30504470/trace_static_n19200.npz: hier_none_v1 on gaia_subsets/gaia_clusters_C1_n19200.csv, 48 ranks on 2 node(s), 170 steps after skipping 30, tile rows 0
+step (slowest rank, incl. stop check): mean 893.4 ms, median 892.7, min 889.9, max 918.6
+force time per rank and step: mean 808.6 ms; time in MPI calls per rank and step: mean 84.5 ms, min over ranks 1.3 ms
+
+Waiting caused by the slowest rank, per step (forces only):
+  slowest minus average, mean over steps:   83.2 ms  (9.3 % of a step)
+  systematic (slowest rank's mean - all ranks' mean):   83.2 ms
+  step-to-step (the rest):   -0.0 ms
+
+Per node: mean force time per step, and how often the step's slowest rank is there
+  n-62-21-46      24 ranks  forces    808.3 ms (ranks 795.8-823.1)  slowest rank there in   0.0 % of steps (fair share 50 %)
+  n-62-21-75      24 ranks  forces    808.9 ms (ranks 797.0-891.9)  slowest rank there in 100.0 % of steps (fair share 50 %)
+
+=== balance_30504470/trace_static_n9600.npz
+balance_30504470/trace_static_n9600.npz: hier_none_v1 on gaia_subsets/gaia_clusters_C1_n9600.csv, 48 ranks on 2 node(s), 570 steps after skipping 30, tile rows 0
+step (slowest rank, incl. stop check): mean 221.2 ms, median 217.7, min 216.1, max 674.6
+force time per rank and step: mean 209.1 ms; time in MPI calls per rank and step: mean 11.9 ms, min over ranks 4.4 ms
+
+Waiting caused by the slowest rank, per step (forces only):
+  slowest minus average, mean over steps:   11.0 ms  (5.0 % of a step)
+  systematic (slowest rank's mean - all ranks' mean):    7.5 ms
+  step-to-step (the rest):    3.5 ms
+
+Per node: mean force time per step, and how often the step's slowest rank is there
+  n-62-21-46      24 ranks  forces    210.3 ms (ranks 201.3-216.6)  slowest rank there in  93.0 % of steps (fair share 50 %)
+  n-62-21-75      24 ranks  forces    208.0 ms (ranks 202.1-214.4)  slowest rank there in   7.0 % of steps (fair share 50 %)
+
+Done: balance_30504470/
+
+------------------------------------------------------------
+Sender: LSF System <lsfadmin@hpc.dtu.dk>
+Subject: Job 30504470: <balance> in cluster <dcc> Done
+
+Job <balance> was submitted from host <n-62-27-21> by user <s123142> in cluster <dcc> at Tue Dec  1 11:51:14 2026
+Job was executed on host(s) <24*n-62-21-46>, in queue <hpcintro>, as user <s123142> in cluster <dcc> at Tue Dec  1 14:00:37 2026
+                            <24*n-62-21-75>
+</zhome/a7/8/77238> was used as the home directory.
+</zhome/a7/8/77238/HPC_Course/LargeModels/LSM2Stars> was used as the working directory.
+Started at Tue Dec  1 14:00:37 2026
+Terminated at Tue Dec  1 14:45:54 2026
+Results reported at Tue Dec  1 14:45:54 2026
+
+Your job looked like:
+
+------------------------------------------------------------
+# LSBATCH: User input
+#!/bin/bash
+# =============================================================================
+#  balance_job.sh: does speed-weighted load balancing pay? (Hierarchical_Ring_results, point 10)
+#  Submit from the project root with:   bsub < balance_job.sh
+#
+#  Nodes differ in speed (turbo on some, not on others) and single cores can be
+#  slow for a while, so the three settings are compared on the SAME two nodes,
+#  in one job: v1's code path (HierarchicalImplementation.py --hier none) with
+#      --balance off      the even split, as v1
+#      --balance static   speeds measured once (steps 11-20), stars re-split once
+#      --balance dynamic  re-measured every 10 steps, re-split when > 2 % faster
+#  at N = 19 200 (STEPS_BIG steps) and N = 9 600 (STEPS_SMALL steps), each with
+#  a per-step trace. Results rows go to results.csv as balance_<mode>_n<N>_p48_<jobid>.
+#  The summary at the end compares the steady state (steps after SKIP).
+#  Submit it 2-3 times: whether it pays depends on the node pair you get.
+#
+#  Every mpirun line is ONE line: bsub < script mangles lines ending in "\".
+# =============================================================================
+#BSUB -J balance
+#BSUB -q hpcintro
+#BSUB -n 48
+#BSUB -R "span[ptile=24]"
+#BSUB -R "rusage[mem=2GB]"
+#BSUB -W 0:45
+#BSUB -o balance_%J.out
+#BSUB -e balance_%J.err
+
+module load pandas/2.3.0-python-3.12.11 matplotlib/3.10.3-numpy-2.3.1-python-3.12.11 mpi4py/4.0.3-python-3.12.11-openmpi-5.0.8
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 MPLBACKEND=Agg PYTHONUNBUFFERED=1
+
+STEPS_BIG=${STEPS_BIG:-200}
+STEPS_SMALL=${STEPS_SMALL:-600}
+SKIP=${SKIP:-30}
+OUT=balance_${LSB_JOBID:-local}
+mkdir -p "$OUT"
+echo "=== balance: 48 ranks on ${LSB_MCPU_HOSTS}"
+
+for spec in "19200:$STEPS_BIG" "9600:$STEPS_SMALL"; do
+    N=${spec%%:*}; STEPS=${spec##*:}
+    DATA=gaia_subsets/gaia_clusters_C1_n${N}.csv
+    [ -f "$DATA" ] || { echo "Missing $DATA (IO_Improvements/MakeClusters.py --clusters 1 --n $N)"; continue; }
+    for mode in off static dynamic; do
+        NAME=balance_${mode}_n${N}_p48_${LSB_JOBID:-local}
+        echo; echo "=== N = $N, --balance $mode"
+        mpirun -np 48 python3 HierarchicalImplementation.py --hier none --balance $mode --data $DATA --steps $STEPS --time-limit 900 --tile-rows 0 --merge-radius 0.001 --run-name $NAME --trace $OUT/trace_${mode}_n${N}.npz | grep -E "MPI:|ms/step|load balancing|Saved the"
+    done
+done
+
+echo; echo "=== steady state (steps after $SKIP), from the traces"
+python3 - "$OUT" "$SKIP" <<'EOF'
+
+(... more ...)
+------------------------------------------------------------
+
+Successfully completed.
+
+Resource usage summary:
+
+    CPU time :                                   46188.00 sec.
+    Max Memory :                                 11573 MB
+    Average Memory :                             6435.18 MB
+    Total Requested Memory :                     98304.00 MB
+    Delta Memory :                               86731.00 MB
+    Max Swap :                                   -
+    Max Processes :                              56
+    Max Threads :                                172
+    Run time :                                   2717 sec.
+    Turnaround time :                            10480 sec.
+
+The output (if any) is above this job summary.
+
+
+
+PS:
+
+Read file <balance_30504470.err> for stderr output of this job.
+
