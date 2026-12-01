@@ -1,0 +1,400 @@
+=== profile: N = 19200, 150 steps, parts: cpu trace cprofile mpip, 48 ranks on n-62-21-75 24 n-62-21-46 24 
+
+=== cpu: one rank per node
+--- n-62-21-75
+Model name:                              Intel(R) Xeon(R) CPU E5-2650 v4 @ 2.20GHz
+Stepping:                                1
+CPU max MHz:                             2900.0000
+CPU min MHz:                             1200.0000
+NUMA node0 CPU(s):                       0-11
+NUMA node1 CPU(s):                       12-23
+governor: performance
+current MHz, cores 0-23: 2494 2494 2495 2494 2494 2900 2900 2494 2900 2495 2494 2494 2900 2495 2900 2900 2900 2900 2900 2900 2494 2900 2494 2900 
+--- n-62-21-46
+               total        used        free      shared  buff/cache   available
+Mem:             250           3         245           0           4         247
+Model name:                              Intel(R) Xeon(R) CPU E5-2650 v4 @ 2.20GHz
+Stepping:                                1
+CPU max MHz:                             2900.0000
+CPU min MHz:                             1200.0000
+NUMA node0 CPU(s):                       0-11
+NUMA node1 CPU(s):                       12-23
+governor: performance
+current MHz, cores 0-23: 2195 2195 2200 2200 2200 2200 2200 2200 2195 2195 2195 2194 2200 2200 2200 2200 2200 2200 2200 2200 2200 2200 2200 2200 
+               total        used        free      shared  buff/cache   available
+Mem:             250           3         245           0           4         247
+
+=== trace (v1 path, no profiler)
+MPI: 48 ranks on 2 host(s); 2 node(s) of 24 ranks
+Saved the per-step trace (48 ranks x 150 steps) to profile_30499810/trace.npz
+Simulated 150 steps in 147.03 s (980.217 ms/step, slowest rank)
+profile_30499810/trace.npz: hier_none_v1 on gaia_subsets/gaia_clusters_C1_n19200.csv, 48 ranks on 2 node(s), 145 steps after skipping 5, tile rows 0
+step (slowest rank, incl. stop check): mean 980.8 ms, median 972.2, min 968.4, max 1829.8
+force time per rank and step: mean 812.1 ms; time in MPI calls per rank and step: mean 168.3 ms, min over ranks 8.6 ms
+
+Waiting caused by the slowest rank, per step (forces only):
+  slowest minus average, mean over steps:  166.8 ms  (17.0 % of a step)
+  systematic (slowest rank's mean - all ranks' mean):  159.7 ms
+  step-to-step (the rest):    7.1 ms
+
+Per node: mean force time per step, and how often the step's slowest rank is there
+  n-62-21-75      24 ranks  forces    766.5 ms (ranks 753.0-776.7)  slowest rank there in   0.0 % of steps (fair share 50 %)
+  n-62-21-46      24 ranks  forces    857.7 ms (ranks 837.8-971.8)  slowest rank there in 100.0 % of steps (fair share 50 %)
+  ranks most often the slowest: rank 33 (n-62-21-46) 143x, rank 46 (n-62-21-46) 1x, rank 41 (n-62-21-46) 1x
+  distinct ranks that were the slowest at least once: 3 of 48
+
+Correlation of slow steps between ranks: same node +0.28, different nodes -0.01
+  (near 0: each rank has its own hiccups; clearly > 0 on the same node: node-wide events)
+
+Worst steps (slowest rank minus average):
+  step     8: + 979.3 ms, slowest rank 41 (n-62-21-46), top 3 ranks [41, 15, 33], step 1829.8 ms
+  step     7: + 320.8 ms, slowest rank 46 (n-62-21-46), top 3 ranks [46, 15, 33], step 1166.2 ms
+  step    95: + 179.3 ms, slowest rank 33 (n-62-21-46), top 3 ranks [33, 44, 25], step 995.7 ms
+  step   148: + 179.0 ms, slowest rank 33 (n-62-21-46), top 3 ranks [33, 45, 43], step 993.7 ms
+  step    53: + 176.5 ms, slowest rank 33 (n-62-21-46), top 3 ranks [33, 27, 29], step 993.3 ms
+  steps more than 5 MAD above the median excess: 8 of 145
+
+Saved profile_30499810/trace.png
+
+=== cProfile per rank (week 9)
+MPI: 48 ranks on 2 host(s): n-62-21-46, n-62-21-75
+Simulated 150 steps (1.47 Myr) in 131.75 s (878.35 ms/step, slowest rank)
+48 rank reports under profile_30499810/cprofile. Seconds over the whole run (cProfile adds some overhead to Python calls).
+rank node    total   kernel     MPI merge_check Allgatherv stop_check
+   0    0   134.66   115.99   15.66     15.467      0.162      0.035
+   1    0   134.64   117.37   14.27     14.072      0.160      0.036
+   2    0   134.65   114.90   16.72     16.525      0.160      0.033
+   3    0   134.64   114.68   16.94     16.748      0.159      0.032
+   4    0   134.65   115.39   16.22     16.032      0.157      0.033
+   5    0   134.64   116.64   15.00     14.807      0.156      0.037
+   6    0   134.64   114.66   16.98     16.788      0.154      0.034
+   7    0   134.64   113.92   17.71     17.524      0.152      0.033
+   8    0   134.63   116.68   14.96     14.773      0.151      0.036
+   9    0   134.64   115.28   16.34     16.155      0.151      0.034
+  10    0   134.62   115.54   16.09     15.905      0.149      0.034
+  11    0   134.62   116.15   15.49     15.299      0.160      0.035
+  12    0   134.63   116.60   15.05     14.854      0.165      0.035
+  13    0   134.63   114.60   17.02     16.829      0.164      0.030
+  14    0   134.63   116.32   15.32     15.116      0.163      0.036
+  15    0   134.64   114.39   17.24     17.044      0.161      0.031
+  16    0   134.63   115.91   15.74     15.549      0.160      0.034
+  17    0   134.63   114.93   16.70     16.508      0.157      0.033
+  18    0   134.63   115.22   16.40     16.207      0.156      0.033
+  19    0   134.63   115.66   15.99     15.798      0.154      0.034
+  20    0   134.63   115.06   16.57     16.393      0.152      0.026
+  21    0   134.62   115.47   16.17     15.998      0.149      0.027
+  22    0   134.63   116.28   15.35     15.172      0.149      0.029
+  23    0   134.62   114.76   16.86     16.682      0.147      0.026
+  24    1   134.58   130.49    1.13      0.951      0.146      0.035
+  25    1   134.58   129.96    1.68      1.497      0.148      0.036
+  26    1   134.58   128.60    3.03      2.850      0.146      0.033
+  27    1   134.58   128.00    3.62      3.439      0.146      0.032
+  28    1   134.58   128.45    3.18      3.001      0.146      0.032
+  29    1   134.58   128.92    2.71      2.531      0.142      0.034
+  30    1   134.58   127.02    4.61      4.434      0.140      0.032
+  31    1   134.58   128.60    3.03      2.857      0.138      0.032
+  32    1   134.58   129.01    2.60      2.430      0.138      0.034
+  33    1   134.57   127.78    3.83      3.665      0.136      0.032
+  34    1   134.58   129.59    2.03      1.857      0.135      0.035
+  35    1   134.58   129.06    2.58      2.394      0.156      0.033
+  36    1   134.58   128.11    3.50      3.304      0.169      0.030
+  37    1   134.57   128.54    3.09      2.883      0.170      0.034
+  38    1   134.58   128.02    3.61      3.406      0.172      0.031
+  39    1   134.58   127.93    3.68      3.475      0.174      0.030
+  40    1   134.57   129.75    1.90      1.690      0.173      0.036
+  41    1   134.57   126.97    4.64      4.436      0.172      0.032
+  42    1   134.57   128.75    2.89      2.682      0.171      0.035
+  43    1   134.57   126.84    4.77      4.566      0.168      0.031
+  44    1   134.57   127.54    4.08      3.887      0.166      0.031
+  45    1   134.56   129.06    2.58      2.376      0.165      0.035
+  46    1   134.56   127.69    3.94      3.743      0.164      0.032
+  47    1   134.56   129.49    2.14      1.948      0.163      0.032
+
+Per node (mean over its ranks, and min-max):
+  node 0: 24 ranks  kernel   115.52 s (113.92-117.37)  in MPI   16.12 s (14.27-17.71)
+  node 1: 24 ranks  kernel   128.51 s (126.84-130.49)  in MPI    3.12 s (1.13-4.77)
+
+Top 15 functions by tottime summed over all ranks (s):
+     3341.83  ParallelImplementation.py:279(block_accelerations)
+     1477.83  <method 'reduce' of 'numpy.ufunc' objects>
+      776.91  <built-in method numpy._core._multiarray_umath.c_einsum>
+      452.55  ParallelImplementation.py:599(close_pairs_anywhere)
+      244.29  <method 'nonzero' of 'numpy.ndarray' objects>
+       23.56  <built-in method _imp.exec_dynamic>
+       16.08  ParallelImplementation.py:875(main)
+        7.49  ParallelImplementation.py:223(allgather_rows)
+        7.32  <built-in method _io.open_code>
+        6.42  ParallelImplementation.py:519(load_and_distribute)
+        6.11  <built-in method _imp.create_dynamic>
+        5.66  <built-in method marshal.loads>
+        5.45  ParallelImplementation.py:574(parallel_accelerations)
+        4.94  inspect.py:882(cleandoc)
+        4.60  <method '__exit__' of '_io._IOBase' objects>
+
+=== mpiP (week 9)
+MPI: 48 ranks on 2 host(s): n-62-21-46, n-62-21-75
+Simulated 150 steps (1.47 Myr) in 141.53 s (943.53 ms/step, slowest rank)
+mpiP: Storing mpiP output in [profile_30499810/mpip/python3.12.48.2815881.1.mpiP].
+--- profile_30499810/mpip/python3.12.48.2815881.1.mpiP
+@ mpiP
+@ Command : python3 ./ParallelImplementation.py --data gaia_subsets/gaia_clusters_C1_n19200.csv --steps 150 --time-limit 900 --tile-rows 0 --merge-radius 0.001 --no-results 
+@ Version                  : 3.5.0
+@ MPIP Build date          : Aug 19 2025, 13:33:55
+@ Start time               : 2026 12 01 08:16:54
+@ Stop time                : 2026 12 01 08:19:16
+@ Timer Used               : PMPI_Wtime
+@ MPIP env var             : -d -f profile_30499810/mpip
+@ Collector Rank           : 0
+@ Collector PID            : 2815881
+@ Final Output Dir         : profile_30499810/mpip
+@ Report generation        : Single collector task
+@ MPI Task Assignment      : 0 n-62-21-75
+@ MPI Task Assignment      : 1 n-62-21-75
+@ MPI Task Assignment      : 2 n-62-21-75
+@ MPI Task Assignment      : 3 n-62-21-75
+@ MPI Task Assignment      : 4 n-62-21-75
+@ MPI Task Assignment      : 5 n-62-21-75
+@ MPI Task Assignment      : 6 n-62-21-75
+@ MPI Task Assignment      : 7 n-62-21-75
+@ MPI Task Assignment      : 8 n-62-21-75
+@ MPI Task Assignment      : 9 n-62-21-75
+@ MPI Task Assignment      : 10 n-62-21-75
+@ MPI Task Assignment      : 11 n-62-21-75
+@ MPI Task Assignment      : 12 n-62-21-75
+@ MPI Task Assignment      : 13 n-62-21-75
+@ MPI Task Assignment      : 14 n-62-21-75
+@ MPI Task Assignment      : 15 n-62-21-75
+@ MPI Task Assignment      : 16 n-62-21-75
+@ MPI Task Assignment      : 17 n-62-21-75
+@ MPI Task Assignment      : 18 n-62-21-75
+@ MPI Task Assignment      : 19 n-62-21-75
+@ MPI Task Assignment      : 20 n-62-21-75
+@ MPI Task Assignment      : 21 n-62-21-75
+@ MPI Task Assignment      : 22 n-62-21-75
+@ MPI Task Assignment      : 23 n-62-21-75
+@ MPI Task Assignment      : 24 n-62-21-46
+@ MPI Task Assignment      : 25 n-62-21-46
+@ MPI Task Assignment      : 26 n-62-21-46
+@ MPI Task Assignment      : 27 n-62-21-46
+@ MPI Task Assignment      : 28 n-62-21-46
+@ MPI Task Assignment      : 29 n-62-21-46
+@ MPI Task Assignment      : 30 n-62-21-46
+@ MPI Task Assignment      : 31 n-62-21-46
+@ MPI Task Assignment      : 32 n-62-21-46
+@ MPI Task Assignment      : 33 n-62-21-46
+@ MPI Task Assignment      : 34 n-62-21-46
+@ MPI Task Assignment      : 35 n-62-21-46
+@ MPI Task Assignment      : 36 n-62-21-46
+@ MPI Task Assignment      : 37 n-62-21-46
+@ MPI Task Assignment      : 38 n-62-21-46
+@ MPI Task Assignment      : 39 n-62-21-46
+@ MPI Task Assignment      : 40 n-62-21-46
+@ MPI Task Assignment      : 41 n-62-21-46
+@ MPI Task Assignment      : 42 n-62-21-46
+@ MPI Task Assignment      : 43 n-62-21-46
+@ MPI Task Assignment      : 44 n-62-21-46
+@ MPI Task Assignment      : 45 n-62-21-46
+@ MPI Task Assignment      : 46 n-62-21-46
+@ MPI Task Assignment      : 47 n-62-21-46
+
+---------------------------------------------------------------------------
+@--- MPI Time (seconds) ---------------------------------------------------
+---------------------------------------------------------------------------
+Task    AppTime    MPITime     MPI%
+   0        142       22.4    15.77
+   1        142       26.2    18.40
+   2        142       25.5    17.95
+   3        142         25    17.60
+   4        142       27.5    19.35
+   5        142         29    20.39
+   6        142       26.8    18.87
+   7        142       26.2    18.40
+   8        142       26.8    18.85
+   9        142       27.2    19.12
+  10        142       26.9    18.93
+  11        142       24.9    17.50
+  12        142       23.9    16.83
+  13        142       27.1    19.09
+  14        142       25.6    18.00
+  15        142       26.5    18.64
+  16        142       25.1    17.62
+  17        142       25.5    17.92
+  18        142       26.8    18.87
+  19        142       25.8    18.12
+  20        142       25.6    17.99
+  21        142       27.5    19.32
+  22        142       26.8    18.83
+  23        142       26.3    18.53
+  24        142       14.4    10.14
+  25        142       14.1     9.88
+  26        142       13.6     9.58
+  27        142       13.9     9.78
+  28        142         14     9.85
+  29        142       12.7     8.91
+  30        142       12.7     8.95
+  31        142       13.1     9.19
+  32        142       11.8     8.30
+  33        142       14.2    10.02
+  34        142       13.1     9.18
+  35        142         12     8.46
+  36        142       11.9     8.35
+  37        142       13.5     9.51
+  38        142       13.3     9.35
+  39        142       14.5    10.22
+  40        142         15    10.52
+  41        142       13.7     9.66
+  42        142       13.2     9.28
+  43        142       13.6     9.56
+  44        142         13     9.13
+  45        142       14.5    10.16
+  46        142       12.6     8.87
+  47        142       14.4    10.12
+   *   6.83e+03        950    13.91
+---------------------------------------------------------------------------
+@--- Aggregate Time (top twenty, descending, milliseconds) ----------------
+---------------------------------------------------------------------------
+Call                 Site       Time    App%    MPI%      Count    COV
+Allreduce             785   2.84e+04    0.42    2.99        300   0.00
+Allreduce            1038   2.69e+04    0.39    2.83        300   0.00
+Allreduce             693   2.68e+04    0.39    2.82        300   0.00
+Allreduce             898   2.66e+04    0.39    2.80        300   0.00
+Allreduce             852   2.64e+04    0.39    2.78        300   0.00
+Allreduce             921   2.63e+04    0.39    2.77        300   0.00
+Allreduce            1061   2.62e+04    0.38    2.76        300   0.00
+Allreduce             829   2.62e+04    0.38    2.76        300   0.00
+Allreduce             233   2.61e+04    0.38    2.75        300   0.00
+Allreduce             716   2.61e+04    0.38    2.75        300   0.00
+Allreduce             737   2.58e+04    0.38    2.72        300   0.00
+Allreduce             440   2.57e+04    0.38    2.70        300   0.00
+Allreduce            1084   2.55e+04    0.37    2.69        300   0.00
+Allreduce             969   2.55e+04    0.37    2.69        300   0.00
+Allreduce             463   2.51e+04    0.37    2.64        300   0.00
+Allreduce             668   2.49e+04    0.36    2.62        300   0.00
+Allreduce             762   2.49e+04    0.36    2.62        300   0.00
+Allreduce             992   2.49e+04    0.36    2.62        300   0.00
+Allreduce            1015   2.48e+04    0.36    2.61        300   0.00
+Allreduce             946   2.44e+04    0.36    2.57        300   0.00
+---------------------------------------------------------------------------
+@--- Aggregate Sent Message Size (top twenty, descending, bytes) ----------
+---------------------------------------------------------------------------
+Call                 Site      Count      Total       Avrg  Sent%
+Allgatherv            198        152   1.46e+06    9.6e+03   1.03
+Allgatherv            450        152   1.46e+06    9.6e+03   1.03
+Allgatherv            726        152   1.46e+06    9.6e+03   1.03
+Allgatherv            979        152   1.46e+06    9.6e+03   1.03
+Allgatherv            221        152   1.46e+06    9.6e+03   1.03
+Allgatherv            473        152   1.46e+06    9.6e+03   1.03
+Allgatherv            750        152   1.46e+06    9.6e+03   1.03
+Allgatherv            494        152   1.46e+06    9.6e+03   1.03
+Allgatherv           1002        152   1.46e+06    9.6e+03   1.03
+Allgatherv            243        152   1.46e+06    9.6e+03   1.03
+Allgatherv            911        152   1.46e+06    9.6e+03   1.03
+Allgatherv            655        152   1.46e+06    9.6e+03   1.03
+Allgatherv            148        152   1.46e+06    9.6e+03   1.03
+Allgatherv            401        152   1.46e+06    9.6e+03   1.03
+Allgatherv            934        152   1.46e+06    9.6e+03   1.03
+Allgatherv            424        152   1.46e+06    9.6e+03   1.03
+Allgatherv            681        152   1.46e+06    9.6e+03   1.03
+Allgatherv            171        152   1.46e+06    9.6e+03   1.03
+Allgatherv            956        152   1.46e+06    9.6e+03   1.03
+Allgatherv            703        152   1.46e+06    9.6e+03   1.03
+---------------------------------------------------------------------------
+@--- End of Report --------------------------------------------------------
+---------------------------------------------------------------------------
+
+Done: profile_30499810/
+
+------------------------------------------------------------
+Sender: LSF System <lsfadmin@hpc.dtu.dk>
+Subject: Job 30499810: <profile_n19200> in cluster <dcc> Done
+
+Job <profile_n19200> was submitted from host <n-62-27-21> by user <s123142> in cluster <dcc> at Tue Dec  1 08:11:54 2026
+Job was executed on host(s) <24*n-62-21-75>, in queue <hpcintro>, as user <s123142> in cluster <dcc> at Tue Dec  1 08:11:56 2026
+                            <24*n-62-21-46>
+</zhome/a7/8/77238> was used as the home directory.
+</zhome/a7/8/77238/HPC_Course/LargeModels/LSM2Stars> was used as the working directory.
+Started at Tue Dec  1 08:11:56 2026
+Terminated at Tue Dec  1 08:37:15 2026
+Results reported at Tue Dec  1 08:37:15 2026
+
+Your job looked like:
+
+------------------------------------------------------------
+# LSBATCH: User input
+#!/bin/bash
+# =============================================================================
+#  profile_job.sh: where does the waiting at large N come from? (week 9 tools)
+#  Submit from the project root with:   bsub < profile_job.sh
+#  Only some parts:                      PARTS="cpu cprofile" bsub < profile_job.sh
+#
+#  Parts (all by default, in this order), v1 (one Allgatherv per step) on the
+#  SAME two nodes, N = 19 200:
+#    cpu       CPU model, clock and frequency governor of each node (one rank per node)
+#    trace     HierarchicalImplementation.py --hier none --trace: v1's code path,
+#              every rank's time per section for every step -> analyse_trace.py
+#    cprofile  cProfile per rank on ParallelImplementation.py (week 9, slide 14).
+#              One binary profile per rank (-o rank_N.prof) instead of the
+#              lecture's mpirun --output dir=...: on 2 nodes Open MPI 5 failed to
+#              create those files (PMIX_ERR_EXISTS, job 30499460) and mixed all
+#              48 reports into stdout. -> summarize_profiles.py
+#    mpip      mpiP (week 9, slide 18): module load mpiP; MPIP="-d -f dir"; mpiPrun.
+#              The report is <dir>/*.mpiP; its first two sections are printed.
+#  Everything goes to profile_<jobid>/. STEPS (default 150, ~0.9 s each) and N
+#  can be set in the environment.
+#
+#  Every mpirun line is ONE line: bsub < script mangles lines ending in "\".
+# =============================================================================
+#BSUB -J profile_n19200
+#BSUB -q hpcintro
+#BSUB -n 48
+#BSUB -R "span[ptile=24]"
+#BSUB -R "rusage[mem=2GB]"
+#BSUB -W 0:25
+#BSUB -o profile_%J.out
+#BSUB -e profile_%J.err
+
+module load pandas/2.3.0-python-3.12.11 matplotlib/3.10.3-numpy-2.3.1-python-3.12.11 mpi4py/4.0.3-python-3.12.11-openmpi-5.0.8
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 MPLBACKEND=Agg PYTHONUNBUFFERED=1
+
+N=${N:-19200}
+STEPS=${STEPS:-150}
+PARTS=${PARTS:-cpu trace cprofile mpip}
+DATA=gaia_subsets/gaia_clusters_C1_n${N}.csv
+OPTS="--data ${DATA} --steps ${STEPS} --time-limit 900 --tile-rows 0 --merge-radius 0.001 --no-results"
+OUT=profile_${LSB_JOBID:-local}
+mkdir -p "$OUT"
+[ -f "$DATA" ] || { echo "Missing $DATA (make it with IO_Improvements/MakeClusters.py --clusters 1 --n $N)"; exit 1; }
+want() { [[ " $PARTS " == *" $1 "* ]]; }
+echo "=== profile: N = $N, $STEPS steps, parts: $PARTS, 48 ranks on ${LSB_MCPU_HOSTS}"
+
+if want cpu; then
+    echo; echo "=== cpu: one rank per node"
+    mpirun -np 2 --map-by ppr:1:node bash -c 'echo "--- $(hostname)"; lscpu | grep -E "^Model name|^CPU MHz|^CPU max MHz|^CPU min MHz|^Stepping|^NUMA node[0-9]"; echo "governor: $(cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor 2>/dev/null || echo n/a)"; echo "current MHz, cores 0-23: $(grep MHz /proc/cpuinfo | head -24 | awk "{printf \"%.0f \", \$4}")"; free -g | head -2'
+fi
+
+(... more ...)
+------------------------------------------------------------
+
+Successfully completed.
+
+Resource usage summary:
+
+    CPU time :                                   20501.00 sec.
+    Max Memory :                                 11822 MB
+    Average Memory :                             6926.60 MB
+    Total Requested Memory :                     98304.00 MB
+    Delta Memory :                               86482.00 MB
+    Max Swap :                                   -
+    Max Processes :                              57
+    Max Threads :                                173
+    Run time :                                   1519 sec.
+    Turnaround time :                            1521 sec.
+
+The output (if any) is above this job summary.
+
+
+
+PS:
+
+Read file <profile_30499810.err> for stderr output of this job.
+
