@@ -4,7 +4,7 @@ dataGaia2.csv
 /__pycache__
 /Plots
 /gaia_subsets
-/communication/overlap/out/*.lock
-/communication/overlap/out/*local*
-/memory/out/*local*
+/david/3-2-4-overlap/out/*.lock
+/david/3-2-4-overlap/out/*local*
+/david/3-1-2-memory/out/*local*
 /venv
