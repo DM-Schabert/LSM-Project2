@@ -7,6 +7,8 @@
 #  variant with the same options, and compares the final states:
 #      none, allgather  must be bit-identical to v1
 #      ring, shm        must match within TOL (default 1e-9), same merges
+#  Then --hier none and ring with load balancing forced to move stars every
+#  20 steps (--balance): none must stay bit-identical, ring within TOL.
 #  Before this job, the data file must exist. Make it with
 #  python3 IO_Improvements/MakeClusters.py --clusters 1 --n 480, or by any
 #  real (not --dry-run) ./time.sh 480 call: --dry-run only prints the command.
@@ -17,7 +19,7 @@
 #BSUB -n 48
 #BSUB -R "span[ptile=24]"
 #BSUB -R "rusage[mem=2GB]"
-#BSUB -W 0:20
+#BSUB -W 0:30
 #BSUB -o validate_hier_%J.out
 #BSUB -e validate_hier_%J.err
 
@@ -42,6 +44,14 @@ for v in none allgather ring shm; do
     mpirun --report-bindings -np "$P" python3 HierarchicalImplementation.py --hier "$v" $OPTS --save-final "$OUT/$v.csv" 2>&1 | grep -E "MPI:|Variant|ms/step|Placement|Error|error:"
     flag=""; [[ $v == none || $v == allgather ]] && flag="--exact"
     python3 compare_final.py "$OUT/v1.csv" "$OUT/$v.csv" --tol "$TOL" $flag || failed=$((failed + 1))
+done
+# load balancing, forced to move stars every 20 steps: ownership changes, the physics must not
+BAL="--balance dynamic --balance-window 20 --balance-warmup 5 --balance-threshold 0 --balance-min-seconds 0"
+for v in none ring; do
+    echo "=== --hier $v with $BAL"
+    mpirun -np "$P" python3 HierarchicalImplementation.py --hier "$v" $OPTS $BAL --save-final "$OUT/${v}_balance.csv" 2>&1 | grep -E "ms/step|load balancing|Error|error:"
+    flag=""; [[ $v == none ]] && flag="--exact"
+    python3 compare_final.py "$OUT/v1.csv" "$OUT/${v}_balance.csv" --tol "$TOL" $flag || failed=$((failed + 1))
 done
 echo
 [ "$failed" -eq 0 ] && echo "ALL PASSED" || echo "$failed variant(s) FAILED"

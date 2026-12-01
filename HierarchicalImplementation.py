@@ -53,6 +53,17 @@ Usage:
     mpirun -np 8 python3 HierarchicalImplementation.py --hier shm --fake-node-size 4 ...   # laptop: 2 "nodes"
 On one (real) node, k = 1: every variant is v1 with extra steps. Compare on >= 2 nodes.
 
+Load balancing (--balance static|dynamic, any variant): nodes differ in speed
+(turbo on some, not on others) and single cores can be slow for a while, so the
+even split makes every step wait for the slowest rank. The Balancer measures
+each rank's speed (pair interactions per second of force time) and gives faster
+ranks proportionally more stars: once (static) or whenever re-measuring says it
+pays (dynamic). Ownership changes, the physics doesn't: --hier none stays
+bit-identical to v1. See balance_job.sh for the comparison on two real nodes.
+
+--trace FILE.npz saves every rank's time per section (and star count) for every
+step, for analyse_trace.py.
+
 Timing sections as in v1: communication = all position traffic of the force
 evaluation (column + node, barriers included), forces = the kernel.
 """
@@ -80,7 +91,7 @@ from SerialImplementation import FloatArray, IntArray, Pair, Perf, Stars, Value
 _BORROWED = ("load_and_distribute", "state_from_stars", "allgather_rows", "gather_full_state",
              "block_accelerations", "close_pairs_anywhere", "agree_on_stop", "ParallelStopRequest",
              "cpu_model", "save_final_state", "STOP_NONE", "STOP_INTERRUPTED", "STOP_TIME_LIMIT",
-             "STOP_REASONS", "non_negative_int", "ParallelState")
+             "STOP_REASONS", "non_negative_int", "ParallelState", "Blocks", "make_blocks")
 _missing = [name for name in _BORROWED if not hasattr(par, name)]
 if _missing:
     raise ImportError(f"ParallelImplementation.py no longer has: {', '.join(_missing)}")
@@ -88,7 +99,7 @@ if _missing:
 ParallelState = par.ParallelState
 BYTES_PER_ROW: int = 3 * 8
 COLUMN_TAG: int = 11
-SECTIONS: Tuple[str, ...] = ("load", "distribute", "communication", "forces", "merge",
+SECTIONS: Tuple[str, ...] = ("load", "distribute", "communication", "forces", "merge", "balance",
                              "integrate", "sync", "output")
 VARIANT_NAMES: Dict[str, str] = {"none": "hier_none_v1", "allgather": "hier_allgather",
                                  "ring": "hier_ring", "shm": "hier_shm"}
@@ -213,6 +224,7 @@ class Exchange:
         self.variant: str = variant
         self.layout: Layout = layout
         self.tables: Optional[NodeBlocks] = None
+        self.tables_blocks: object = None          # the Blocks object the tables were built for
         self.buffers: Tuple[FloatArray, FloatArray] = (np.empty((0, 3)), np.empty((0, 3)))
         self.column_buf: FloatArray = np.empty((0, 3))
         self.gather_buf: FloatArray = np.empty((0, 3))
@@ -226,8 +238,9 @@ class Exchange:
         return self.variant in ("none", "allgather")
 
     def tables_for(self, state: ParallelState) -> NodeBlocks:
-        if self.tables is None or self.tables.n_stars != state.count:
+        if self.tables is None or self.tables_blocks is not state.blocks:  # new N, or rebalanced
             self.tables = NodeBlocks.build(state.blocks, self.layout)
+            self.tables_blocks = state.blocks
             rows: int = int(self.tables.node_rows.max())
             if self.variant == "allgather":
                 self.column_buf = np.empty((self.tables.column_rows, 3), dtype=np.float64)
@@ -236,7 +249,7 @@ class Exchange:
                 self.buffers = (np.empty((rows, 3)), np.empty((rows, 3)))
                 self.slice_buf = np.empty((int(self.tables.slice_rows.max()), 3))
             elif self.variant == "shm" and (self.shared is None or self.shared.shape[1] < rows):
-                self._allocate_window(rows)  # N only shrinks (merges), so this happens once
+                self._allocate_window(rows)  # only when a node's block grows (start, rebalancing)
         return self.tables
 
     # -------- v3c window
@@ -375,7 +388,7 @@ class Exchange:
 # ---------------------------------------------------------------- step and merge (as v1)
 
 def merge(state: ParallelState, my_pairs: List[Pair], comm: MPI.Comm, exchange: Exchange,
-          perf: Perf) -> ParallelState:
+          balancer: "Balancer", perf: Perf) -> ParallelState:
     """Collective: v1's merge path. The ring variants keep no full positions, so gather them first."""
     with perf.time("merge"):
         all_pairs: List[Pair] = [pair for rank_pairs in comm.allgather(my_pairs) for pair in rank_pairs]
@@ -390,22 +403,162 @@ def merge(state: ParallelState, my_pairs: List[Pair], comm: MPI.Comm, exchange: 
                             members=state.members, owner=state.owner,
                             sptypes=state.sptypes, sptype_guessed=state.sptype_guessed)
         merged: Stars = serial.merge_stars(full, all_pairs)
-        return par.state_from_stars(merged, comm, keep_all_positions=exchange.keeps_all_positions)
+        blocks = balancer.blocks_for(merged.count, comm.Get_size())  # even, or the balanced weights
+        return state_with_blocks(merged, comm, blocks, keep_all_positions=exchange.keeps_all_positions)
 
 
-def step(state: ParallelState, comm: MPI.Comm, exchange: Exchange, args: argparse.Namespace,
-         perf: Perf) -> Tuple[ParallelState, int]:
+def forces(state: ParallelState, comm: MPI.Comm, exchange: Exchange, args: argparse.Namespace,
+           perf: Perf) -> Tuple[FloatArray, List[Pair]]:
+    """Collective: the variant's force evaluation, plus the --slow-rank test hook."""
+    before: float = perf.totals["forces"]
+    result = exchange.accelerations(state, comm, args, perf)
+    if args.slow_factor > 1 and comm.Get_rank() == args.slow_rank:  # testing only: a slower core
+        with perf.time("forces"):
+            time.sleep((args.slow_factor - 1) * (perf.totals["forces"] - before))
+    return result
+
+
+def step(state: ParallelState, comm: MPI.Comm, exchange: Exchange, balancer: "Balancer",
+         args: argparse.Namespace, perf: Perf) -> Tuple[ParallelState, int]:
     """One time step, in v1's order: forces -> (merge -> forces)* -> kick -> drift."""
     n_before: int = state.count
-    accelerations, my_pairs = exchange.accelerations(state, comm, args, perf)
+    accelerations, my_pairs = forces(state, comm, exchange, args, perf)
     if args.merge_radius > 0:
         while par.close_pairs_anywhere(comm, my_pairs, perf):
-            state = merge(state, my_pairs, comm, exchange, perf)
-            accelerations, my_pairs = exchange.accelerations(state, comm, args, perf)
+            state = merge(state, my_pairs, comm, exchange, balancer, perf)
+            accelerations, my_pairs = forces(state, comm, exchange, args, perf)
     with perf.time("integrate"):
         state.my_velocities += accelerations * args.dt
         state.my_positions += state.my_velocities * args.dt
     return state, n_before - state.count
+
+
+# ---------------------------------------------------------------- load balancing (--balance)
+
+def blocks_from_weights(n: int, weights: FloatArray) -> "par.Blocks":
+    """Contiguous blocks with counts proportional to `weights` (summing to n).
+
+    Rounds down, then hands the remaining stars to the largest fractional
+    parts (lowest rank first on ties). Every rank gets the same weights, so
+    every rank computes the same blocks.
+    """
+    ideal: FloatArray = n * weights / weights.sum()
+    counts: IntArray = np.floor(ideal).astype(np.int64)
+    rest: int = n - int(counts.sum())
+    if rest > 0:
+        order: IntArray = np.lexsort((np.arange(len(weights)), -(ideal - counts)))
+        counts[order[:rest]] += 1
+    displs: IntArray = np.zeros(len(weights), dtype=np.int64)
+    displs[1:] = np.cumsum(counts)[:-1]
+    return par.Blocks(counts=counts, displs=displs)
+
+
+def state_with_blocks(stars: Stars, comm: MPI.Comm, blocks: "par.Blocks",
+                      keep_all_positions: bool) -> ParallelState:
+    """par.state_from_stars with a given block layout instead of the even split."""
+    rank: int = comm.Get_rank()
+    start, stop = blocks.range_of(rank)
+    return ParallelState(
+        positions=np.ascontiguousarray(stars.positions, dtype=np.float64) if keep_all_positions else None,
+        my_positions=np.array(stars.positions[start:stop], dtype=np.float64, order="C"),
+        my_velocities=np.array(stars.velocities[start:stop], dtype=np.float64, order="C"),
+        masses=stars.masses, members=stars.members, owner=stars.owner,
+        sptypes=stars.sptypes, sptype_guessed=stars.sptype_guessed,
+        blocks=blocks, rank=rank)
+
+
+class Balancer:
+    """Gives faster ranks more stars, in proportion to their measured speed.
+
+    Speed = pair interactions per second of force time over a window of
+    steps. After --balance-warmup steps, every --balance-window steps (dynamic)
+    or once (static), all ranks share their speeds with one Allgather and
+    predict the step time if the stars were split in proportion to speed:
+        now      = slowest rank's force time per step
+        balanced = all interactions per step / sum of all speeds
+    If now / balanced saves more than --balance-threshold, the state is
+    gathered (two Allgatherv, as in a merge) and re-split with the new
+    weights. Merges keep the weights. Every rank sees the same numbers, so
+    every rank makes the same decision (no deadlock).
+
+    Against noise (small N: a window is only milliseconds of kernel time):
+    a check waits until every rank has at least --balance-min-seconds of force
+    time in the window (the window grows otherwise), and dynamic mode averages
+    each new speed with the previous one (SMOOTHING) before deciding.
+    """
+
+    SMOOTHING: float = 0.5   # weight of the newest measurement
+
+    def __init__(self, args: argparse.Namespace) -> None:
+        self.mode: str = args.balance
+        self.window: int = args.balance_window
+        self.threshold: float = args.balance_threshold
+        self.min_seconds: float = args.balance_min_seconds
+        self.weights: Optional[FloatArray] = None     # None = the even split
+        self.mark_step: int = args.balance_warmup     # measure from the end of this step ...
+        self.mark: Optional[Tuple[float, int]] = None  # ... (forces time, interactions) at that point
+        self.checks: int = 0
+        self.moves: int = 0
+        self.moved_stars: int = 0
+        self.last_gain: float = 0.0
+        self.rate: Optional[FloatArray] = None        # smoothed speeds (dynamic)
+
+    def blocks_for(self, n: int, size: int) -> "par.Blocks":
+        return par.make_blocks(n, size) if self.weights is None else blocks_from_weights(n, self.weights)
+
+    def after_step(self, i: int, state: ParallelState, comm: MPI.Comm, exchange: Exchange,
+                   perf: Perf) -> ParallelState:
+        """Collective when a check is due (every rank is at the same step i)."""
+        if self.mode == "off":
+            return state
+        if i == self.mark_step:
+            self.mark = (perf.totals["forces"], perf.interactions)
+            return state
+        if self.mark is None or i < self.mark_step + self.window or (i - self.mark_step) % self.window:
+            return state
+        with perf.time("balance"):
+            mine: FloatArray = np.array([perf.interactions - self.mark[1], perf.totals["forces"] - self.mark[0]],
+                                        dtype=np.float64)
+            everyone: FloatArray = np.empty((comm.Get_size(), 2), dtype=np.float64)
+            comm.Allgather(mine, everyone)
+            work, seconds = everyone[:, 0], everyone[:, 1]
+            valid = (work > 0) & (seconds > 0)
+            if valid.any() and seconds[valid].min() < self.min_seconds:
+                return state                                  # too little to measure yet: keep the window open
+            if valid.any():
+                rate: FloatArray = np.full(len(work), np.nan)
+                rate[valid] = work[valid] / seconds[valid]
+                rate[~valid] = np.mean(rate[valid])           # ranks without stars: assume average speed
+                if self.mode == "dynamic" and self.rate is not None and len(self.rate) == len(rate):
+                    rate = self.SMOOTHING * rate + (1 - self.SMOOTHING) * self.rate
+                self.rate = rate
+                now: float = float(seconds.max())
+                balanced: float = float(work.sum() / rate.sum())
+                self.last_gain = 1.0 - balanced / now if now > 0 else 0.0
+                self.checks += 1
+                if self.last_gain > self.threshold:
+                    self.weights = rate / rate.sum()
+                    state = self._redistribute(state, comm, exchange, perf)
+        if self.mode == "dynamic":                            # next window starts now
+            self.mark_step, self.mark = i, (perf.totals["forces"], perf.interactions)
+        else:
+            self.mark = None                                  # static: once
+        return state
+
+    def _redistribute(self, state: ParallelState, comm: MPI.Comm, exchange: Exchange,
+                      perf: Perf) -> ParallelState:
+        n: int = state.count
+        positions: FloatArray = np.empty((n, 3), dtype=np.float64)
+        velocities: FloatArray = np.empty((n, 3), dtype=np.float64)
+        par.allgather_rows(comm, state.my_positions, positions, state.blocks, perf)
+        par.allgather_rows(comm, state.my_velocities, velocities, state.blocks, perf)
+        full: Stars = Stars(positions=positions, velocities=velocities, masses=state.masses,
+                            members=state.members, owner=state.owner,
+                            sptypes=state.sptypes, sptype_guessed=state.sptype_guessed)
+        blocks = blocks_from_weights(n, self.weights)
+        self.moves += 1
+        self.moved_stars += int(np.abs(blocks.counts - state.blocks.counts).sum()) // 2
+        return state_with_blocks(full, comm, blocks, keep_all_positions=exchange.keeps_all_positions)
 
 
 # ---------------------------------------------------------------- results
@@ -460,6 +613,7 @@ def reduce_perf(comm: MPI.Comm, perf: Perf, args: argparse.Namespace,
         extra[f"{s}_time_min_s"] = float(mn)
         extra[f"{s}_time_mean_s"] = float(mean)
     extra["sync_time_s"] = float(t_max[SECTIONS.index("sync")])
+    extra["balance_time_s"] = float(t_max[SECTIONS.index("balance")])
     extra["distribute_time_s"] = float(t_max[SECTIONS.index("distribute")])
     return combined, extra
 
@@ -469,7 +623,7 @@ def reduce_perf(comm: MPI.Comm, perf: Perf, args: argparse.Namespace,
 # What each rank records per step. "sync" includes the stop check before the step;
 # "step" is the step clock (as in results.csv), "wall" also covers the stop check.
 TRACE_SECTIONS: Tuple[str, ...] = ("forces", "communication", "sync", "merge", "integrate")
-TRACE_COLUMNS: Tuple[str, ...] = TRACE_SECTIONS + ("step", "wall")
+TRACE_COLUMNS: Tuple[str, ...] = TRACE_SECTIONS + ("step", "wall", "stars")
 
 
 def save_trace(comm: MPI.Comm, rows: List[List[float]], args: argparse.Namespace, layout: Layout) -> None:
@@ -517,6 +671,21 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--no-results", action="store_true")
     p.add_argument("--stop-check-every", type=serial.positive_int, default=1, metavar="K")
     p.add_argument("--tile-rows", type=par.non_negative_int, default=1, metavar="K")
+    p.add_argument("--balance", choices=("off", "static", "dynamic"), default="off",
+                   help="Give faster ranks more stars, in proportion to their measured speed: once (static) "
+                        "or every --balance-window steps (dynamic). Default: off (the even split, as v1)")
+    p.add_argument("--balance-window", type=serial.positive_int, default=10, metavar="K",
+                   help="Steps per speed measurement (default: 10)")
+    p.add_argument("--balance-warmup", type=par.non_negative_int, default=10, metavar="K",
+                   help="Steps before the first measurement; the first steps are slow start-ups (default: 10)")
+    p.add_argument("--balance-threshold", type=serial.non_negative_float, default=0.02, metavar="F",
+                   help="Only move stars if the predicted step time drops by more than this share (default: 0.02)")
+    p.add_argument("--balance-min-seconds", type=serial.non_negative_float, default=0.2, metavar="S",
+                   help="Decide only when every rank has at least this much force time in the window; "
+                        "the window grows until then (default: 0.2)")
+    p.add_argument("--slow-rank", type=par.non_negative_int, default=0, metavar="R",
+                   help=argparse.SUPPRESS)  # testing only: make one rank's kernel --slow-factor times slower
+    p.add_argument("--slow-factor", type=float, default=1.0, help=argparse.SUPPRESS)
     p.add_argument("--trace", type=Path, default=None, metavar="FILE.npz",
                    help="Save every rank's time per section for every step (for analyse_trace.py). "
                         "Costs one list append per step")
@@ -541,6 +710,7 @@ def main() -> None:
             print(f"Placement check failed: {exc}", file=sys.stderr)
         raise SystemExit(1)
     exchange: Exchange = Exchange(args.hier, layout)
+    balancer: Balancer = Balancer(args)
 
     run_started: datetime = datetime.now()
     program_start: float = time.perf_counter()
@@ -554,6 +724,11 @@ def main() -> None:
         print(f"MPI: {size} ranks on {len(set(hosts))} host(s); {layout.n_nodes} "
               f"{'fake ' if layout.fake else ''}node(s) of {layout.per_node} ranks")
         print(f"Variant: {VARIANT_NAMES[args.hier]} ({rounds}); kernel tile rows: {args.tile_rows or 'auto'}")
+        if args.balance != "off":
+            print(f"Load balancing: {args.balance}, speed measured over {args.balance_window} steps after "
+                  f"{args.balance_warmup}, stars moved if the step gets > {100 * args.balance_threshold:g} % faster")
+        if args.slow_factor > 1:
+            print(f"TEST: rank {args.slow_rank}'s kernel is made {args.slow_factor:g}x slower (--slow-factor)")
         print(f"Mode: {mode} (time limit {time_limit:.0f} s, at most {args.steps} steps)")
         if layout.n_nodes == 1 and args.hier != "none":
             print("Note: only one node, so this variant is v1 with extra steps")
@@ -588,11 +763,13 @@ def main() -> None:
                     stop_reason = par.STOP_REASONS[code]
                     break
             step_start: float = time.perf_counter()
-            state, n_merged = step(state, comm, exchange, args, perf)
+            state, n_merged = step(state, comm, exchange, balancer, args, perf)
+            state = balancer.after_step(i, state, comm, exchange, perf)  # inside the step clock: it costs
             perf.step_times.append(time.perf_counter() - step_start)
             if trace_rows is not None:
                 trace_rows.append([perf.totals[s] - b for s, b in zip(TRACE_SECTIONS, before)]
-                                  + [perf.step_times[-1], time.perf_counter() - trace_start])
+                                  + [perf.step_times[-1], time.perf_counter() - trace_start,
+                                     float(state.my_count)])
             steps_done = i
             if n_merged > 0 and is_root:
                 print(f"Iteration {i}: {n_merged} star(s) merged, {state.count} left")
@@ -629,7 +806,17 @@ def main() -> None:
         n_threads=int(os.environ.get("OMP_NUM_THREADS", "1") or 1),
         load_imbalance=float(extra["load_imbalance"]))
     row.update(extra)
+    counts: IntArray = state.blocks.counts
+    row.update({"balance": args.balance, "balance_window": args.balance_window,
+                "balance_checks": balancer.checks, "balance_moves": balancer.moves,
+                "balance_moved_stars": balancer.moved_stars, "balance_last_gain": balancer.last_gain,
+                "stars_per_rank_min": int(counts.min()), "stars_per_rank_max": int(counts.max()),
+                "slow_factor": args.slow_factor})
     serial.print_performance_summary(row)
+    if args.balance != "off":
+        print(f"  load balancing: {balancer.checks} check(s), {balancer.moves} move(s), "
+              f"{balancer.moved_stars} star(s) moved, last predicted gain {100 * balancer.last_gain:.1f} %, "
+              f"stars per rank now {int(counts.min())}-{int(counts.max())}")
     print(f"  communication {float(row['communication_time_s']):8.3f} s (slowest rank) · "
           f"sync {float(row['sync_time_s']):.3f} s")
     if not args.no_results:
