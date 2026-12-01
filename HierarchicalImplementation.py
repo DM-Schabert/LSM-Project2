@@ -464,6 +464,33 @@ def reduce_perf(comm: MPI.Comm, perf: Perf, args: argparse.Namespace,
     return combined, extra
 
 
+# ---------------------------------------------------------------- per-step trace (--trace)
+
+# What each rank records per step. "sync" includes the stop check before the step;
+# "step" is the step clock (as in results.csv), "wall" also covers the stop check.
+TRACE_SECTIONS: Tuple[str, ...] = ("forces", "communication", "sync", "merge", "integrate")
+TRACE_COLUMNS: Tuple[str, ...] = TRACE_SECTIONS + ("step", "wall")
+
+
+def save_trace(comm: MPI.Comm, rows: List[List[float]], args: argparse.Namespace, layout: Layout) -> None:
+    """Collective: gather every rank's (steps, columns) times to rank 0 and save them as .npz.
+
+    Every rank did the same number of steps (they stop together), so the
+    arrays stack into (ranks, steps, columns). Seconds.
+    """
+    mine: FloatArray = np.ascontiguousarray(np.array(rows, dtype=np.float64).reshape(-1, len(TRACE_COLUMNS)))
+    everyone: Optional[FloatArray] = (np.empty((comm.Get_size(),) + mine.shape, dtype=np.float64)
+                                      if comm.Get_rank() == 0 else None)
+    comm.Gather(mine, everyone, root=0)
+    hosts: Optional[List[str]] = comm.gather(MPI.Get_processor_name(), root=0)
+    if comm.Get_rank() == 0:
+        args.trace.parent.mkdir(parents=True, exist_ok=True)
+        np.savez(args.trace, times=everyone, columns=np.array(TRACE_COLUMNS), hosts=np.array(hosts),
+                 ranks_per_node=layout.per_node, variant=VARIANT_NAMES[args.hier], data=str(args.data),
+                 tile_rows=args.tile_rows)
+        print(f"Saved the per-step trace ({everyone.shape[0]} ranks x {everyone.shape[1]} steps) to {args.trace}")
+
+
 # ---------------------------------------------------------------- command line and main
 
 def parse_args() -> argparse.Namespace:
@@ -490,6 +517,9 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--no-results", action="store_true")
     p.add_argument("--stop-check-every", type=serial.positive_int, default=1, metavar="K")
     p.add_argument("--tile-rows", type=par.non_negative_int, default=1, metavar="K")
+    p.add_argument("--trace", type=Path, default=None, metavar="FILE.npz",
+                   help="Save every rank's time per section for every step (for analyse_trace.py). "
+                        "Costs one list append per step")
     args = p.parse_args()
     args.plot, args.plot_iter = False, None  # build_results_row expects them
     return args
@@ -540,9 +570,13 @@ def main() -> None:
     stop_request.install()
     stop_reason: str = "finished"
     steps_done: int = 0
+    trace_rows: Optional[List[List[float]]] = [] if args.trace is not None else None
     comm.Barrier()
     try:
         for i in range(1, args.steps + 1):
+            if trace_rows is not None:  # section totals before this step (stop check included)
+                before: List[float] = [perf.totals[s] for s in TRACE_SECTIONS]
+                trace_start: float = time.perf_counter()
             if (i - 1) % args.stop_check_every == 0:  # as v1: outside the step clock
                 my_code: int = par.STOP_INTERRUPTED if stop_request.requested else par.STOP_NONE
                 if is_root:
@@ -556,6 +590,9 @@ def main() -> None:
             step_start: float = time.perf_counter()
             state, n_merged = step(state, comm, exchange, args, perf)
             perf.step_times.append(time.perf_counter() - step_start)
+            if trace_rows is not None:
+                trace_rows.append([perf.totals[s] - b for s, b in zip(TRACE_SECTIONS, before)]
+                                  + [perf.step_times[-1], time.perf_counter() - trace_start])
             steps_done = i
             if n_merged > 0 and is_root:
                 print(f"Iteration {i}: {n_merged} star(s) merged, {state.count} left")
@@ -566,6 +603,8 @@ def main() -> None:
     with perf.time("output"):
         final: Stars = par.gather_full_state(state, comm, perf)
     combined, extra = reduce_perf(comm, perf, args, layout)
+    if trace_rows is not None:
+        save_trace(comm, trace_rows, args, layout)  # collective
     exchange.free()
     comm.Free()
     if not is_root:
