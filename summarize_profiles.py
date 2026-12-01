@@ -1,9 +1,12 @@
 """One table from the per-rank cProfile reports of a week 9 style run.
 
-    mpirun --output dir=PROFDIR python3 -m cProfile -s tottime ./ParallelImplementation.py ...
     python3 summarize_profiles.py PROFDIR [--ranks-per-node 24] [--top 15]
 
-Open MPI writes one report per rank to PROFDIR/.../rank.N/stdout. For every
+Reads either binary profiles PROFDIR/rank_N.prof (python3 -m cProfile -o, one
+file per rank: what profile_job.sh writes) or the text reports
+PROFDIR/.../rank.N/stdout of `mpirun --output dir=PROFDIR python3 -m cProfile`
+(week 9, slide 14; on 2 nodes Open MPI 5 failed to create those files and
+mixed every rank's report into stdout instead, PMIX_ERR_EXISTS). For every
 rank this prints the profiled total, the time in the force kernel (cumtime of
 block_accelerations / compute_accelerations, i.e. including the NumPy calls it
 makes), and the time in MPI. Then the same per node, and the functions with the
@@ -58,15 +61,30 @@ def parse(path: Path) -> Tuple[float, Dict[str, Tuple[int, float, float]]]:
     return total, funcs
 
 
-reports = sorted(a.profdir.rglob("rank.*/stdout"), key=lambda p: int(p.parent.name.split(".")[1]))
-if not reports:
-    raise SystemExit(f"No rank.N/stdout files under {a.profdir}")
+def parse_prof(path: Path) -> Tuple[float, Dict[str, Tuple[int, float, float]]]:
+    """The same from a binary profile (python3 -m cProfile -o FILE)."""
+    import pstats
+    st = pstats.Stats(str(path))
+    funcs: Dict[str, Tuple[int, float, float]] = {}
+    for (filename, line, func), (_, ncalls, tt, ct, _) in st.stats.items():
+        name = f"{Path(filename).name}:{line}({func})" if filename != "~" else func
+        funcs[name] = (ncalls, tt, ct)
+    return st.total_tt, funcs
+
+
+binary = sorted(a.profdir.rglob("rank_*.prof"), key=lambda p: int(p.stem.split("_")[1]))
+text = sorted(a.profdir.rglob("rank.*/stdout"), key=lambda p: int(p.parent.name.split(".")[1]))
+if binary:
+    reports = [(int(p.stem.split("_")[1]), p, parse_prof) for p in binary]
+elif text:
+    reports = [(int(p.parent.name.split(".")[1]), p, parse) for p in text]
+else:
+    raise SystemExit(f"No rank_N.prof or rank.N/stdout files under {a.profdir}")
 
 rows = []
 summed: Dict[str, float] = defaultdict(float)
-for path in reports:
-    rank = int(path.parent.name.split(".")[1])
-    total, funcs = parse(path)
+for rank, path, reader in reports:
+    total, funcs = reader(path)
     kernel = sum(cum for name, (_, _, cum) in funcs.items() if name.endswith(KERNELS))
     mpi: Dict[str, float] = defaultdict(float)
     for name, (_, tot, _) in funcs.items():

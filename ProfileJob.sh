@@ -2,17 +2,22 @@
 # =============================================================================
 #  profile_job.sh: where does the waiting at large N come from? (week 9 tools)
 #  Submit from the project root with:   bsub < profile_job.sh
+#  Only some parts:                      PARTS="cpu cprofile" bsub < profile_job.sh
 #
-#  Three runs of v1 (one Allgatherv per step) on the SAME two nodes, N = 19 200:
-#    1. per-step trace: HierarchicalImplementation.py --hier none --trace
-#       (v1's code path; every rank's time per section for every step)
-#    2. cProfile per rank, as on week 9 slide 14 / Labs/singlenode_cprofile.sub:
-#       mpirun --output dir=... python3 -m cProfile ./ParallelImplementation.py
-#    3. mpiP, as on week 9 slide 18 / Labs/singlenode_mpiP.sub:
-#       module load mpiP; MPIP="-d -f dir"; mpiPrun python3 ./ParallelImplementation.py
-#  Then it prints analyse_trace.py and summarize_profiles.py, and the first two
-#  sections of the .mpip report. Everything goes to profile_<jobid>/.
-#  STEPS (default 150, ~0.9 s each) and N can be set in the environment.
+#  Parts (all by default, in this order), v1 (one Allgatherv per step) on the
+#  SAME two nodes, N = 19 200:
+#    cpu       CPU model, clock and frequency governor of each node (one rank per node)
+#    trace     HierarchicalImplementation.py --hier none --trace: v1's code path,
+#              every rank's time per section for every step -> analyse_trace.py
+#    cprofile  cProfile per rank on ParallelImplementation.py (week 9, slide 14).
+#              One binary profile per rank (-o rank_N.prof) instead of the
+#              lecture's mpirun --output dir=...: on 2 nodes Open MPI 5 failed to
+#              create those files (PMIX_ERR_EXISTS, job 30499460) and mixed all
+#              48 reports into stdout. -> summarize_profiles.py
+#    mpip      mpiP (week 9, slide 18): module load mpiP; MPIP="-d -f dir"; mpiPrun.
+#              The report is <dir>/*.mpiP; its first two sections are printed.
+#  Everything goes to profile_<jobid>/. STEPS (default 150, ~0.9 s each) and N
+#  can be set in the environment.
 #
 #  Every mpirun line is ONE line: bsub < script mangles lines ending in "\".
 # =============================================================================
@@ -30,32 +35,40 @@ export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 MPLBACKEND=Agg
 
 N=${N:-19200}
 STEPS=${STEPS:-150}
+PARTS=${PARTS:-cpu trace cprofile mpip}
 DATA=gaia_subsets/gaia_clusters_C1_n${N}.csv
 OPTS="--data ${DATA} --steps ${STEPS} --time-limit 900 --tile-rows 0 --merge-radius 0.001 --no-results"
 OUT=profile_${LSB_JOBID:-local}
 mkdir -p "$OUT"
 [ -f "$DATA" ] || { echo "Missing $DATA (make it with IO_Improvements/MakeClusters.py --clusters 1 --n $N)"; exit 1; }
-echo "=== profile: N = $N, $STEPS steps, 48 ranks on ${LSB_MCPU_HOSTS}"
+want() { [[ " $PARTS " == *" $1 "* ]]; }
+echo "=== profile: N = $N, $STEPS steps, parts: $PARTS, 48 ranks on ${LSB_MCPU_HOSTS}"
 
-echo; echo "=== 1. per-step trace (v1 path, no profiler)"
-mpirun --report-bindings -np 48 python3 HierarchicalImplementation.py --hier none $OPTS --trace "$OUT/trace.npz" | grep -E "MPI:|ms/step|Saved"
+if want cpu; then
+    echo; echo "=== cpu: one rank per node"
+    mpirun -np 2 --map-by ppr:1:node bash -c 'echo "--- $(hostname)"; lscpu | grep -E "^Model name|^CPU MHz|^CPU max MHz|^CPU min MHz|^Stepping|^NUMA node[0-9]"; echo "governor: $(cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor 2>/dev/null || echo n/a)"; echo "current MHz, cores 0-23: $(grep MHz /proc/cpuinfo | head -24 | awk "{printf \"%.0f \", \$4}")"; free -g | head -2'
+fi
 
-echo; echo "=== 2. cProfile per rank (week 9)"
-mpirun -np 48 --output dir="$OUT/cprofile" python3 -m cProfile -s tottime ./ParallelImplementation.py $OPTS
+if want trace; then
+    echo; echo "=== trace (v1 path, no profiler)"
+    mpirun --report-bindings -np 48 python3 HierarchicalImplementation.py --hier none $OPTS --trace "$OUT/trace.npz" | grep -E "MPI:|ms/step|Saved"
+    python3 analyse_trace.py "$OUT/trace.npz" --plot "$OUT/trace.png"
+fi
 
-echo; echo "=== 3. mpiP (week 9)"
-module load mpiP
-mkdir -p "$OUT/mpip"
-export MPIP="-d -f $OUT/mpip"
-mpiPrun python3 ./ParallelImplementation.py $OPTS | tail -3
-module unload mpiP
+if want cprofile; then
+    echo; echo "=== cProfile per rank (week 9)"
+    mkdir -p "$OUT/cprofile"
+    mpirun -np 48 bash -c "python3 -m cProfile -o $OUT/cprofile/rank_\${OMPI_COMM_WORLD_RANK}.prof ./ParallelImplementation.py $OPTS" | grep -E "MPI:|ms/step"
+    python3 summarize_profiles.py "$OUT/cprofile" --ranks-per-node 24
+fi
 
-echo; echo "=== trace analysis"
-python3 analyse_trace.py "$OUT/trace.npz" --plot "$OUT/trace.png"
-
-echo; echo "=== cProfile summary"
-python3 summarize_profiles.py "$OUT/cprofile" --ranks-per-node 24
-
-echo; echo "=== mpiP: job summary and MPI time per task"
-for f in "$OUT"/mpip/*.mpip; do [ -f "$f" ] && sed -n '1,/^@--- Callsites/p' "$f"; done
+if want mpip; then
+    echo; echo "=== mpiP (week 9)"
+    module load mpiP
+    mkdir -p "$OUT/mpip"
+    export MPIP="-d -f $OUT/mpip"
+    mpiPrun python3 ./ParallelImplementation.py $OPTS | grep -E "MPI:|ms/step|mpiP: Storing"
+    module unload mpiP
+    for f in "$OUT"/mpip/*.mpi[Pp]; do [ -f "$f" ] && { echo "--- $f"; sed -n '1,/^@--- Callsites/p' "$f"; }; done
+fi
 echo; echo "Done: $OUT/"
