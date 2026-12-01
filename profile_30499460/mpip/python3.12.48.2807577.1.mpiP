@@ -1,0 +1,165 @@
+@ mpiP
+@ Command : python3 ./ParallelImplementation.py --data gaia_subsets/gaia_clusters_C1_n19200.csv --steps 150 --time-limit 900 --tile-rows 0 --merge-radius 0.001 --no-results 
+@ Version                  : 3.5.0
+@ MPIP Build date          : Aug 19 2025, 13:33:55
+@ Start time               : 2026 12 01 07:40:45
+@ Stop time                : 2026 12 01 07:42:57
+@ Timer Used               : PMPI_Wtime
+@ MPIP env var             : -d -f profile_30499460/mpip
+@ Collector Rank           : 0
+@ Collector PID            : 2807577
+@ Final Output Dir         : profile_30499460/mpip
+@ Report generation        : Single collector task
+@ MPI Task Assignment      : 0 n-62-21-75
+@ MPI Task Assignment      : 1 n-62-21-75
+@ MPI Task Assignment      : 2 n-62-21-75
+@ MPI Task Assignment      : 3 n-62-21-75
+@ MPI Task Assignment      : 4 n-62-21-75
+@ MPI Task Assignment      : 5 n-62-21-75
+@ MPI Task Assignment      : 6 n-62-21-75
+@ MPI Task Assignment      : 7 n-62-21-75
+@ MPI Task Assignment      : 8 n-62-21-75
+@ MPI Task Assignment      : 9 n-62-21-75
+@ MPI Task Assignment      : 10 n-62-21-75
+@ MPI Task Assignment      : 11 n-62-21-75
+@ MPI Task Assignment      : 12 n-62-21-75
+@ MPI Task Assignment      : 13 n-62-21-75
+@ MPI Task Assignment      : 14 n-62-21-75
+@ MPI Task Assignment      : 15 n-62-21-75
+@ MPI Task Assignment      : 16 n-62-21-75
+@ MPI Task Assignment      : 17 n-62-21-75
+@ MPI Task Assignment      : 18 n-62-21-75
+@ MPI Task Assignment      : 19 n-62-21-75
+@ MPI Task Assignment      : 20 n-62-21-75
+@ MPI Task Assignment      : 21 n-62-21-75
+@ MPI Task Assignment      : 22 n-62-21-75
+@ MPI Task Assignment      : 23 n-62-21-75
+@ MPI Task Assignment      : 24 n-62-21-48
+@ MPI Task Assignment      : 25 n-62-21-48
+@ MPI Task Assignment      : 26 n-62-21-48
+@ MPI Task Assignment      : 27 n-62-21-48
+@ MPI Task Assignment      : 28 n-62-21-48
+@ MPI Task Assignment      : 29 n-62-21-48
+@ MPI Task Assignment      : 30 n-62-21-48
+@ MPI Task Assignment      : 31 n-62-21-48
+@ MPI Task Assignment      : 32 n-62-21-48
+@ MPI Task Assignment      : 33 n-62-21-48
+@ MPI Task Assignment      : 34 n-62-21-48
+@ MPI Task Assignment      : 35 n-62-21-48
+@ MPI Task Assignment      : 36 n-62-21-48
+@ MPI Task Assignment      : 37 n-62-21-48
+@ MPI Task Assignment      : 38 n-62-21-48
+@ MPI Task Assignment      : 39 n-62-21-48
+@ MPI Task Assignment      : 40 n-62-21-48
+@ MPI Task Assignment      : 41 n-62-21-48
+@ MPI Task Assignment      : 42 n-62-21-48
+@ MPI Task Assignment      : 43 n-62-21-48
+@ MPI Task Assignment      : 44 n-62-21-48
+@ MPI Task Assignment      : 45 n-62-21-48
+@ MPI Task Assignment      : 46 n-62-21-48
+@ MPI Task Assignment      : 47 n-62-21-48
+
+---------------------------------------------------------------------------
+@--- MPI Time (seconds) ---------------------------------------------------
+---------------------------------------------------------------------------
+Task    AppTime    MPITime     MPI%
+   0        132       16.2    12.28
+   1        132       16.9    12.83
+   2        132       16.8    12.74
+   3        132       17.5    13.22
+   4        132       15.8    11.95
+   5        132         18    13.62
+   6        132       16.8    12.70
+   7        132       15.4    11.62
+   8        132       16.2    12.29
+   9        132       18.4    13.96
+  10        132       17.5    13.25
+  11        132       16.1    12.19
+  12        132       16.3    12.35
+  13        132       17.7    13.40
+  14        132       15.9    12.02
+  15        132       17.4    13.18
+  16        132       17.6    13.35
+  17        132         18    13.66
+  18        132       18.5    14.02
+  19        132       16.7    12.67
+  20        132       17.6    13.30
+  21        132       16.9    12.83
+  22        132       17.3    13.10
+  23        132       18.2    13.78
+  24        132       3.96     3.00
+  25        132        2.1     1.59
+  26        132        4.3     3.26
+  27        132       3.97     3.00
+  28        132       1.96     1.48
+  29        132       4.51     3.42
+  30        132       4.89     3.71
+  31        132       3.25     2.46
+  32        132       2.75     2.08
+  33        132       3.65     2.77
+  34        132       3.38     2.56
+  35        132       2.81     2.13
+  36        132        3.3     2.50
+  37        132       4.51     3.41
+  38        132       2.75     2.08
+  39        132       3.17     2.40
+  40        132       4.53     3.43
+  41        132       2.31     1.75
+  42        132       3.62     2.74
+  43        132       2.89     2.19
+  44        132       4.35     3.29
+  45        132       2.16     1.64
+  46        132       3.53     2.67
+  47        132       1.98     1.50
+   *   6.34e+03        491     7.74
+---------------------------------------------------------------------------
+@--- Aggregate Time (top twenty, descending, milliseconds) ----------------
+---------------------------------------------------------------------------
+Call                 Site       Time    App%    MPI%      Count    COV
+Allreduce             486    1.8e+04    0.28    3.66        300   0.00
+Allreduce             714   1.79e+04    0.28    3.65        300   0.00
+Allreduce            1038   1.77e+04    0.28    3.60        300   0.00
+Allreduce             969   1.75e+04    0.28    3.57        300   0.00
+Allreduce            1084   1.74e+04    0.28    3.56        300   0.00
+Allreduce             921   1.71e+04    0.27    3.49        300   0.00
+Allreduce              26   1.71e+04    0.27    3.48        300   0.00
+Allreduce             785    1.7e+04    0.27    3.47        300   0.00
+Allreduce             806    1.7e+04    0.27    3.46        300   0.00
+Allreduce             877   1.69e+04    0.27    3.45        300   0.00
+Allreduce             691   1.69e+04    0.27    3.44        300   0.00
+Allreduce             831   1.68e+04    0.26    3.42        300   0.00
+Allreduce             463   1.64e+04    0.26    3.34        300   0.00
+Allreduce             946   1.64e+04    0.26    3.34        300   0.00
+Allreduce             762   1.63e+04    0.26    3.32        300   0.00
+Allreduce             900   1.62e+04    0.26    3.31        300   0.00
+Allreduce             739   1.62e+04    0.26    3.30        300   0.00
+Allreduce             254   1.58e+04    0.25    3.21        300   0.00
+Allreduce               3   1.57e+04    0.25    3.20        300   0.00
+Allreduce             668   1.57e+04    0.25    3.20        300   0.00
+---------------------------------------------------------------------------
+@--- Aggregate Sent Message Size (top twenty, descending, bytes) ----------
+---------------------------------------------------------------------------
+Call                 Site      Count      Total       Avrg  Sent%
+Allgatherv            704        152   1.46e+06    9.6e+03   1.03
+Allgatherv            195        152   1.46e+06    9.6e+03   1.03
+Allgatherv            727        152   1.46e+06    9.6e+03   1.03
+Allgatherv            979        152   1.46e+06    9.6e+03   1.03
+Allgatherv            473        152   1.46e+06    9.6e+03   1.03
+Allgatherv            217        152   1.46e+06    9.6e+03   1.03
+Allgatherv            749        152   1.46e+06    9.6e+03   1.03
+Allgatherv           1003        152   1.46e+06    9.6e+03   1.03
+Allgatherv            496        152   1.46e+06    9.6e+03   1.03
+Allgatherv            240        152   1.46e+06    9.6e+03   1.03
+Allgatherv            129        152   1.46e+06    9.6e+03   1.03
+Allgatherv            910        152   1.46e+06    9.6e+03   1.03
+Allgatherv            655        152   1.46e+06    9.6e+03   1.03
+Allgatherv            401        152   1.46e+06    9.6e+03   1.03
+Allgatherv            152        152   1.46e+06    9.6e+03   1.03
+Allgatherv            934        152   1.46e+06    9.6e+03   1.03
+Allgatherv            424        152   1.46e+06    9.6e+03   1.03
+Allgatherv            681        152   1.46e+06    9.6e+03   1.03
+Allgatherv            171        152   1.46e+06    9.6e+03   1.03
+Allgatherv            956        152   1.46e+06    9.6e+03   1.03
+---------------------------------------------------------------------------
+@--- End of Report --------------------------------------------------------
+---------------------------------------------------------------------------
