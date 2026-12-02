@@ -58,8 +58,11 @@ Load balancing (--balance static|dynamic, any variant): nodes differ in speed
 even split makes every step wait for the slowest rank. The Balancer measures
 each rank's speed (pair interactions per second of force time) and gives faster
 ranks proportionally more stars: once (static) or whenever re-measuring says it
-pays (dynamic). Ownership changes, the physics doesn't: --hier none stays
-bit-identical to v1. See balance_job.sh for the comparison on two real nodes.
+pays (dynamic). A rank's speed is the median over the window's steps, so single
+slow steps (bursts on one node) don't move stars; --balance-measure total uses
+window totals instead (TestBalanceMeasure.py shows the difference). Ownership
+changes, the physics doesn't: --hier none stays bit-identical to v1. See
+balance_job.sh for the comparison on two real nodes.
 
 --trace FILE.npz saves every rank's time per section (and star count) for every
 step, for analyse_trace.py.
@@ -409,13 +412,38 @@ def merge(state: ParallelState, my_pairs: List[Pair], comm: MPI.Comm, exchange: 
 
 def forces(state: ParallelState, comm: MPI.Comm, exchange: Exchange, args: argparse.Namespace,
            perf: Perf) -> Tuple[FloatArray, List[Pair]]:
-    """Collective: the variant's force evaluation, plus the --slow-rank test hook."""
+    """Collective: the variant's force evaluation, plus the --slow-rank / --slow-burst test hooks."""
     before: float = perf.totals["forces"]
     result = exchange.accelerations(state, comm, args, perf)
-    if args.slow_factor > 1 and comm.Get_rank() == args.slow_rank:  # testing only: a slower core
+    if args.slow_factor > 1 and comm.Get_rank() == slow_rank_now(args, comm.Get_size(), len(perf.step_times)):
         with perf.time("forces"):
             time.sleep((args.slow_factor - 1) * (perf.totals["forces"] - before))
     return result
+
+
+def step_range(value: str) -> Tuple[int, int]:
+    """argparse type for A:B (0 <= A < B)."""
+    try:
+        first, stop = (int(x) for x in value.split(":"))
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"expected A:B, got {value!r}") from None
+    if not 0 <= first < stop:
+        raise argparse.ArgumentTypeError(f"expected 0 <= A < B, got {value!r}")
+    return first, stop
+
+
+def slow_rank_now(args: argparse.Namespace, size: int, i: int) -> int:
+    """Testing only: the rank made --slow-factor times slower in step i (-1 = none).
+
+    Without --slow-burst: --slow-rank in every step (a slow core). With
+    --slow-burst A:B: --slow-rank in a random quarter of the steps A..B-1
+    (drawn with the step number as seed), like the single slow steps seen on
+    the HPC nodes: slower on average, but its typical (median) step is normal."""
+    if args.slow_burst is None:
+        return args.slow_rank
+    first, stop = args.slow_burst
+    hit: bool = first <= i < stop and np.random.default_rng(i).random() < 0.25
+    return args.slow_rank if hit else -1
 
 
 def step(state: ParallelState, comm: MPI.Comm, exchange: Exchange, balancer: "Balancer",
@@ -467,6 +495,16 @@ def state_with_blocks(stars: Stars, comm: MPI.Comm, blocks: "par.Blocks",
         blocks=blocks, rank=rank)
 
 
+def predicted_gain(rate: FloatArray, step_work: FloatArray, step_seconds: FloatArray) -> float:
+    """Share of the step saved if the stars were split in proportion to rate.
+
+    now      = slowest rank's (typical) force time per step
+    balanced = all interactions per step / sum of all speeds"""
+    now: float = float(step_seconds.max())
+    balanced: float = float(step_work.sum() / rate.sum())
+    return 1.0 - balanced / now if now > 0 else 0.0
+
+
 class Balancer:
     """Gives faster ranks more stars, in proportion to their measured speed.
 
@@ -485,6 +523,14 @@ class Balancer:
     a check waits until every rank has at least --balance-min-seconds of force
     time in the window (the window grows otherwise), and dynamic mode averages
     each new speed with the previous one (SMOOTHING) before deciding.
+
+    Against bursts (single slow steps on random ranks, seen on the HPC nodes,
+    Hierarchical_Ring_results): with --balance-measure median (the default) a
+    rank's speed is the MEDIAN over the window's steps of interactions / force
+    time in that step, and "now" uses each rank's median step. A rank that is
+    slow in fewer than half the window's steps then keeps its speed; a rank
+    that is slow in most steps (a slow core, a turbo-less node) still counts
+    as slow. --balance-measure total uses window totals (the first version).
     """
 
     SMOOTHING: float = 0.5   # weight of the newest measurement
@@ -494,9 +540,12 @@ class Balancer:
         self.window: int = args.balance_window
         self.threshold: float = args.balance_threshold
         self.min_seconds: float = args.balance_min_seconds
+        self.measure: str = args.balance_measure
         self.weights: Optional[FloatArray] = None     # None = the even split
         self.mark_step: int = args.balance_warmup     # measure from the end of this step ...
         self.mark: Optional[Tuple[float, int]] = None  # ... (forces time, interactions) at that point
+        self.prev: Tuple[float, int] = (0.0, 0)       # (forces time, interactions) after the previous step
+        self.samples: List[Tuple[float, float]] = []  # (interactions, force seconds) per step in the window
         self.checks: int = 0
         self.moves: int = 0
         self.moved_stars: int = 0
@@ -511,39 +560,58 @@ class Balancer:
         """Collective when a check is due (every rank is at the same step i)."""
         if self.mode == "off":
             return state
+        now_totals: Tuple[float, int] = (perf.totals["forces"], perf.interactions)
         if i == self.mark_step:
-            self.mark = (perf.totals["forces"], perf.interactions)
+            self._start_window(now_totals)
             return state
-        if self.mark is None or i < self.mark_step + self.window or (i - self.mark_step) % self.window:
+        if self.mark is None:
+            return state
+        self.samples.append((float(now_totals[1] - self.prev[1]), now_totals[0] - self.prev[0]))
+        self.prev = now_totals
+        if i < self.mark_step + self.window or (i - self.mark_step) % self.window:
             return state
         with perf.time("balance"):
-            mine: FloatArray = np.array([perf.interactions - self.mark[1], perf.totals["forces"] - self.mark[0]],
-                                        dtype=np.float64)
-            everyone: FloatArray = np.empty((comm.Get_size(), 2), dtype=np.float64)
-            comm.Allgather(mine, everyone)
-            work, seconds = everyone[:, 0], everyone[:, 1]
-            valid = (work > 0) & (seconds > 0)
+            # per rank: [speed, interactions per step, force seconds per step, force seconds in the window]
+            everyone: FloatArray = np.empty((comm.Get_size(), 4), dtype=np.float64)
+            comm.Allgather(self._measure(), everyone)
+            rate, step_work, step_seconds, seconds = everyone.T
+            valid = np.isfinite(rate) & (rate > 0)
             if valid.any() and seconds[valid].min() < self.min_seconds:
                 return state                                  # too little to measure yet: keep the window open
             if valid.any():
-                rate: FloatArray = np.full(len(work), np.nan)
-                rate[valid] = work[valid] / seconds[valid]
+                rate = rate.copy()
                 rate[~valid] = np.mean(rate[valid])           # ranks without stars: assume average speed
                 if self.mode == "dynamic" and self.rate is not None and len(self.rate) == len(rate):
                     rate = self.SMOOTHING * rate + (1 - self.SMOOTHING) * self.rate
                 self.rate = rate
-                now: float = float(seconds.max())
-                balanced: float = float(work.sum() / rate.sum())
-                self.last_gain = 1.0 - balanced / now if now > 0 else 0.0
+                self.last_gain = predicted_gain(rate, step_work, step_seconds)
                 self.checks += 1
                 if self.last_gain > self.threshold:
                     self.weights = rate / rate.sum()
                     state = self._redistribute(state, comm, exchange, perf)
         if self.mode == "dynamic":                            # next window starts now
-            self.mark_step, self.mark = i, (perf.totals["forces"], perf.interactions)
+            self.mark_step = i
+            self._start_window((perf.totals["forces"], perf.interactions))
         else:
             self.mark = None                                  # static: once
         return state
+
+    def _start_window(self, totals: Tuple[float, int]) -> None:
+        self.mark, self.prev, self.samples = totals, totals, []
+
+    def _measure(self) -> FloatArray:
+        """This rank's [speed, interactions per step, force seconds per step, force seconds in the window]."""
+        work, seconds = (np.array(column, dtype=np.float64) for column in zip(*self.samples))
+        total_seconds: float = float(seconds.sum())
+        if self.measure == "median":
+            ok = (work > 0) & (seconds > 0)
+            if not ok.any():                                  # no stars in this window
+                return np.array([np.nan, 0.0, 0.0, total_seconds])
+            return np.array([np.median(work[ok] / seconds[ok]), np.median(work[ok]),
+                             np.median(seconds[ok]), total_seconds])
+        k: int = len(work)                                    # totals (first version)
+        speed: float = float(work.sum() / total_seconds) if work.sum() > 0 and total_seconds > 0 else np.nan
+        return np.array([speed, work.sum() / k, total_seconds / k, total_seconds])
 
     def _redistribute(self, state: ParallelState, comm: MPI.Comm, exchange: Exchange,
                       perf: Perf) -> ParallelState:
@@ -683,9 +751,14 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--balance-min-seconds", type=serial.non_negative_float, default=0.2, metavar="S",
                    help="Decide only when every rank has at least this much force time in the window; "
                         "the window grows until then (default: 0.2)")
+    p.add_argument("--balance-measure", choices=("median", "total"), default="median",
+                   help="A rank's speed in a window: median over its steps (ignores single slow steps, "
+                        "the default) or the window's total interactions / total force time")
     p.add_argument("--slow-rank", type=par.non_negative_int, default=0, metavar="R",
                    help=argparse.SUPPRESS)  # testing only: make one rank's kernel --slow-factor times slower
     p.add_argument("--slow-factor", type=float, default=1.0, help=argparse.SUPPRESS)
+    p.add_argument("--slow-burst", type=step_range, default=None, metavar="A:B",
+                   help=argparse.SUPPRESS)  # testing only: --slow-rank slow in 1/4 of steps A..B-1
     p.add_argument("--trace", type=Path, default=None, metavar="FILE.npz",
                    help="Save every rank's time per section for every step (for analyse_trace.py). "
                         "Costs one list append per step")
@@ -725,10 +798,14 @@ def main() -> None:
               f"{'fake ' if layout.fake else ''}node(s) of {layout.per_node} ranks")
         print(f"Variant: {VARIANT_NAMES[args.hier]} ({rounds}); kernel tile rows: {args.tile_rows or 'auto'}")
         if args.balance != "off":
-            print(f"Load balancing: {args.balance}, speed measured over {args.balance_window} steps after "
+            print(f"Load balancing: {args.balance}, speed ({args.balance_measure} of the steps) measured over "
+                  f"{args.balance_window} steps after "
                   f"{args.balance_warmup}, stars moved if the step gets > {100 * args.balance_threshold:g} % faster")
-        if args.slow_factor > 1:
+        if args.slow_factor > 1 and args.slow_burst is None:
             print(f"TEST: rank {args.slow_rank}'s kernel is made {args.slow_factor:g}x slower (--slow-factor)")
+        elif args.slow_factor > 1:
+            print(f"TEST: in a random quarter of steps {args.slow_burst[0]}-{args.slow_burst[1] - 1}, rank "
+                  f"{args.slow_rank}'s kernel is made {args.slow_factor:g}x slower (--slow-burst)")
         print(f"Mode: {mode} (time limit {time_limit:.0f} s, at most {args.steps} steps)")
         if layout.n_nodes == 1 and args.hier != "none":
             print("Note: only one node, so this variant is v1 with extra steps")
@@ -808,6 +885,7 @@ def main() -> None:
     row.update(extra)
     counts: IntArray = state.blocks.counts
     row.update({"balance": args.balance, "balance_window": args.balance_window,
+                "balance_measure": args.balance_measure if args.balance != "off" else "",
                 "balance_checks": balancer.checks, "balance_moves": balancer.moves,
                 "balance_moved_stars": balancer.moved_stars, "balance_last_gain": balancer.last_gain,
                 "stars_per_rank_min": int(counts.min()), "stars_per_rank_max": int(counts.max()),

@@ -15,12 +15,15 @@
 #  Submit it 2-3 times: whether it pays depends on the node pair you get.
 #
 #  Choose what runs with environment variables (LSF passes them to the job):
-#      MODES   settings to compare (default "off static dynamic"). Besides
-#              off/static/dynamic, "dynamic_minS" = dynamic with
-#              --balance-min-seconds S (a time-based window: at N = 9 600 a step
-#              has ~0.22 s of force time, so S = 4 gives ~20-step windows).
+#      MODES   settings to compare (default "off static dynamic"). static and
+#              dynamic measure each rank's speed as the MEDIAN over the window's
+#              steps (ignores bursts of single slow steps). Suffixes, combinable:
+#                _total  speed from window totals (the first version), e.g. dynamic_total
+#                _minS   --balance-min-seconds S (a time-based window: at N = 9 600 a
+#                        step has ~0.22 s of force time, so S = 4 gives ~20-step windows)
 #      SIZES   N values, each as N:STEPS (default "19200:STEPS_BIG 9600:STEPS_SMALL")
-#  Example, the churn test at N = 9 600:
+#  Examples: median vs totals, and the churn test at N = 9 600:
+#      MODES="off dynamic_total dynamic" bsub < balance_job.sh
 #      MODES="off dynamic dynamic_min4" SIZES="9600:1200" bsub < balance_job.sh
 #
 #  Every mpirun line is ONE line: bsub < script mangles lines ending in "\".
@@ -53,9 +56,12 @@ for spec in $SIZES; do
     [ -f "$DATA" ] || { echo "Missing $DATA (IO_Improvements/MakeClusters.py --clusters 1 --n $N)"; continue; }
     for mode in $MODES; do
         case $mode in
-            off|static|dynamic) BAL="--balance $mode" ;;
-            dynamic_min*)       BAL="--balance dynamic --balance-min-seconds ${mode#dynamic_min}" ;;
-            *) echo "Unknown mode $mode (off, static, dynamic, dynamic_minS)"; continue ;;
+            off) BAL="--balance off" ;;
+            static|static_*|dynamic|dynamic_*)
+                BAL="--balance ${mode%%_*}"
+                [[ $mode == *_total* ]] && BAL="$BAL --balance-measure total"
+                [[ $mode =~ _min([0-9.]+) ]] && BAL="$BAL --balance-min-seconds ${BASH_REMATCH[1]}" ;;
+            *) echo "Unknown mode $mode (off, static, dynamic, + _total and/or _minS)"; continue ;;
         esac
         NAME=balance_${mode}_n${N}_p48_${LSB_JOBID:-local}
         echo; echo "=== N = $N, $BAL"
@@ -72,7 +78,7 @@ out, skip = Path(sys.argv[1]), int(sys.argv[2])
 modes = sys.argv[3].split()
 sizes = [int(s.split(":")[0]) for s in sys.argv[4].split()]
 # Medians as well as means: single slow steps (up to 2 s) distort the mean.
-print(f"{'N':>6} {'balance':>14} {'mean':>8} {'median':>8} {'vs off':>7} {'forces min/mean/max (ms)':>26} {'stars min-max':>14}  hosts")
+print(f"{'N':>6} {'balance':>18} {'mean':>8} {'median':>8} {'vs off':>7} {'forces min/mean/max (ms)':>26} {'stars min-max':>14}  hosts")
 for n in sizes:
     base = None
     for mode in modes:
@@ -89,7 +95,7 @@ for n in sizes:
         base = med if mode == "off" else base
         rel = f"{100 * (med / base - 1):+6.1f}%" if base else ""      # median vs median
         hosts = ";".join(dict.fromkeys(str(h) for h in d["hosts"]))
-        print(f"{n:6d} {mode:>14} {step:8.1f} {med:8.1f} {rel:>7} {F.min():8.1f} {F.mean():8.1f} {F.max():8.1f} "
+        print(f"{n:6d} {mode:>18} {step:8.1f} {med:8.1f} {rel:>7} {F.min():8.1f} {F.mean():8.1f} {F.max():8.1f} "
               f"{int(stars.min()):6d}-{int(stars.max()):<6d}  {hosts}")
 EOF
 
