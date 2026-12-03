@@ -134,11 +134,11 @@ block_hier96() {   # 4 nodes: 4 rounds instead of 95 (N = 100 would be ~1 star p
 
 block_big() {      # 2 nodes, larger N: once the kernel dominates, is the ring's gain the cache or the ring?
     for n in 19200 9600; do
-        run "$n" "48" --program parallel                                  # v1
-        run "$n" "48" --program parallel -- --decomposition ring          # v2 flat ring
-        run "$n" "48" --program parallel -- --tile-rows $(( n / 2304 ))   # v1, tiles as small as v2's blocks
+        run "$n" "64" --program parallel                                  # v1
+        run "$n" "64" --program parallel -- --decomposition ring          # v2 flat ring
+        run "$n" "64" --program parallel -- --tile-rows $(( n / 2304 ))   # v1, tiles as small as v2's blocks
         for v in allgather ring shm; do
-            run "$n" "48" --program hier -- --hier "$v"                   # v3a, v3b, v3c
+            run "$n" "64" --program hier -- --hier "$v"                   # v3a, v3b, v3c
         done
     done
 }
