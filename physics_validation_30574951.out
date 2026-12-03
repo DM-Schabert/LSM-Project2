@@ -1,0 +1,191 @@
+=== job 30574951 (physics_validation) started Thu Dec  3 18:59:31 CET 2026 on n-62-21-75
+cpu: Intel(R) Xeon(R) CPU E5-2650 v4 @ 2.20GHz
+Physics validation: kernel row, dt 0.01, softening 0.01 pc, tests twobody plummer merge gaia
+
+== twobody: circular orbit against the exact solution
+  m = 1 + 0.5 M_sun, a = 1 pc, eps = 0.01 pc: period 78.232 time units (76.50 Myr), 2.25 orbit(s)
+  [PASS] integrator loop == SerialImplementation.step (50 steps, bit for bit): 0.000e+00  (limit bit-identical)
+  dt = 0.08: 2200 steps (978 per orbit), position error 6.851e-03 a, max |dE/E| 4.27e-07, max |dr|/a 3.23e-03  [0.5 s]
+  dt = 0.04: 4401 steps (1956 per orbit), position error 3.518e-03 a, max |dE/E| 1.07e-07, max |dr|/a 1.61e-03  [0.6 s]
+  dt = 0.02: 8801 steps (3912 per orbit), position error 1.777e-03 a, max |dE/E| 2.67e-08, max |dr|/a 8.04e-04  [0.9 s]
+  dt = 0.01: 17602 steps (7823 per orbit), position error 8.939e-04 a, max |dE/E| 6.67e-09, max |dr|/a 4.02e-04  [1.3 s]
+  dt = 0.005: 35205 steps (15646 per orbit), position error 4.484e-04 a, max |dE/E| 1.67e-09, max |dr|/a 2.01e-04  [2.3 s]
+  [PASS] convergence order of the position error (first-order integrator: ~1): 9.844e-01  (limit 0.8 to 1.3)
+  [PASS] convergence order of the max energy error (at least first order): 2.000e+00  (limit >= 0.8)  - 2 on a circular orbit: there a is perpendicular to v
+  [PASS] position error after 2.25 orbit(s) at dt = 0.01, / a: 8.939e-04  (limit < 1e-2)
+  [PASS] max |dE/E| at dt = 0.01 (bounded, not drifting): 6.673e-09  (limit < 1e-3)
+  [PASS] max angular momentum change, / sum m|r||v|: 1.563e-11  (limit < 1e-10)  - exact for kick-drift with central forces: round-off only
+  [PASS] max momentum change, / sum m|v|: 7.491e-15  (limit < 1e-10)  - round-off only
+  figure: PhysicsValidation_30574951/TwoBodyError.png/.pdf
+  figure: PhysicsValidation_30574951/TwoBodyConvergence.png/.pdf
+
+== plummer: equilibrium sphere, against the analytic profile
+  N = 1000, a = 1 pc, eps = 0.01 pc: crossing time 3.017 time units = 302 steps; running 3 crossing times
+  [PASS] KS distance, initial radii vs analytic Plummer M(<r): 1.639e-02  (limit < 0.052 (1 %))  - checks the sampling
+  dt = 0.01: 905 steps, max |dE/E| 3.60e-03  [119.3 s]
+  [PASS] initial virial ratio 2K/|W|: 9.787e-01  (limit 1 ± 0.1)
+  [PASS] mean virial ratio, second half of the run: 9.952e-01  (limit 1 ± 0.1)  - stays in equilibrium
+  [PASS] half-mass radius change over the run: 2.042e-02  (limit < 0.10)
+  [PASS] KS distance, final vs initial radii (two-sample): 4.300e-02  (limit < 0.073 (1 %))  - the profile is kept
+  [PASS] max |dE/E| at dt = 0.01: 3.595e-03  (limit < 1e-2)
+  [PASS] max |momentum| / sum m|v|: 7.474e-17  (limit < 1e-10)  - round-off only
+  dt = 0.005: 1810 steps, max |dE/E| 6.89e-04  [233.2 s]
+  [PASS] energy error ratio dt / (dt/2) (first order: ~2): 5.217e+00  (limit > 1.4)  - the error shrinks with dt: it is a time-step error, not a bug
+  figure: PhysicsValidation_30574951/PlummerLagrangianRadii.png/.pdf
+  figure: PhysicsValidation_30574951/PlummerVirialEnergy.png/.pdf
+  figure: PhysicsValidation_30574951/PlummerMassProfile.png/.pdf
+
+== merge: conservation through the production step with merging
+  200 stars in a 1 pc ball, merge radius 0.02 pc, 300 steps: 124 merged away, 76 left  [2.9 s]
+  [PASS] stars merged away (the test needs some): 1.240e+02  (limit > 0)
+  [PASS] total mass change, relative: 1.286e-16  (limit < 1e-13)
+  [PASS] original stars accounted for (sum of members - N): 0.000e+00  (limit = 0)
+  [PASS] momentum change / sum m|v|: 6.660e-16  (limit < 1e-10)  - round-off only
+  [PASS] centre of mass vs X0 + V0 t, / R: 6.280e-16  (limit < 1e-10)
+  [INFO] energy change (E1 - E0)/|E0| (merges are inelastic): -7.535e-02  (limit reported only)
+
+== gaia: conservation on gaia_subsets/gaia_nearest_1000.csv, cold start, merging off
+  1000 stars. Tightest pair: stars 634 and 659, 1.0543 pc apart; a circular orbit at that distance takes 77.374 time units = 7737 steps of dt = 0.01
+  [INFO] steps per orbit of the tightest pair at dt: 7.737e+03  (limit reported only)  - below ~50 that pair's orbit is poorly resolved (two-body test: 50 steps give a 10 % phase error)
+  dt = 0.01: 1000 steps (9.8 Myr), max |dE/E| 1.97e-06  [133.5 s]
+  [INFO] fewest steps per orbit of the tightest pair during the run: 3.712e+03  (limit reported only)  - pairs form during the collapse; below ~50 their encounters are poorly resolved
+  [INFO] max |dE/E| at dt = 0.01: 1.974e-06  (limit reported only)  - the accuracy of the production runs; whether it is a time-step error is the dt/2 check
+  [PASS] max |momentum| / sum m|v|: 1.817e-16  (limit < 1e-10)
+  [PASS] max |angular momentum| / sum m|r||v|: 2.769e-15  (limit < 1e-10)
+  dt = 0.005: 2000 steps (9.8 Myr), max |dE/E| 9.87e-07  [258.4 s]
+  [PASS] energy error ratio dt / (dt/2) (>= 2 for a time-step error): 2.000e+00  (limit > 1.4)  - shrinks with dt: a time-step error, not a bug
+  figure: PhysicsValidation_30574951/GaiaEnergyConservation.png/.pdf
+
+23 PASS, 4 INFO in 757 s. Summary: PhysicsValidation_30574951/PhysicsValidationSummary.md
+ALL CHECKS PASSED
+
+# Physics validation summary
+
+Kernel: row; dt = 0.01 pc/(km/s); softening = 0.01 pc; full run; 757 s.
+
+| Test | Check | Value | Limit | Status | Note |
+|---|---|---|---|---|---|
+| twobody | integrator loop == SerialImplementation.step (50 steps, bit for bit) | 0 | bit-identical | PASS |  |
+| twobody | convergence order of the position error (first-order integrator: ~1) | 0.984 | 0.8 to 1.3 | PASS |  |
+| twobody | convergence order of the max energy error (at least first order) | 2 | >= 0.8 | PASS | 2 on a circular orbit: there a is perpendicular to v |
+| twobody | position error after 2.25 orbit(s) at dt = 0.01, / a | 0.000894 | < 1e-2 | PASS |  |
+| twobody | max \|dE/E\| at dt = 0.01 (bounded, not drifting) | 6.67e-09 | < 1e-3 | PASS |  |
+| twobody | max angular momentum change, / sum m\|r\|\|v\| | 1.56e-11 | < 1e-10 | PASS | exact for kick-drift with central forces: round-off only |
+| twobody | max momentum change, / sum m\|v\| | 7.49e-15 | < 1e-10 | PASS | round-off only |
+| plummer | KS distance, initial radii vs analytic Plummer M(<r) | 0.0164 | < 0.052 (1 %) | PASS | checks the sampling |
+| plummer | initial virial ratio 2K/\|W\| | 0.979 | 1 ± 0.1 | PASS |  |
+| plummer | mean virial ratio, second half of the run | 0.995 | 1 ± 0.1 | PASS | stays in equilibrium |
+| plummer | half-mass radius change over the run | 0.0204 | < 0.10 | PASS |  |
+| plummer | KS distance, final vs initial radii (two-sample) | 0.043 | < 0.073 (1 %) | PASS | the profile is kept |
+| plummer | max \|dE/E\| at dt = 0.01 | 0.0036 | < 1e-2 | PASS |  |
+| plummer | max \|momentum\| / sum m\|v\| | 7.47e-17 | < 1e-10 | PASS | round-off only |
+| plummer | energy error ratio dt / (dt/2) (first order: ~2) | 5.22 | > 1.4 | PASS | the error shrinks with dt: it is a time-step error, not a bug |
+| merge | stars merged away (the test needs some) | 124 | > 0 | PASS |  |
+| merge | total mass change, relative | 1.29e-16 | < 1e-13 | PASS |  |
+| merge | original stars accounted for (sum of members - N) | 0 | = 0 | PASS |  |
+| merge | momentum change / sum m\|v\| | 6.66e-16 | < 1e-10 | PASS | round-off only |
+| merge | centre of mass vs X0 + V0 t, / R | 6.28e-16 | < 1e-10 | PASS |  |
+| merge | energy change (E1 - E0)/\|E0\| (merges are inelastic) | -0.0754 | reported only | INFO |  |
+| gaia | steps per orbit of the tightest pair at dt | 7.74e+03 | reported only | INFO | below ~50 that pair's orbit is poorly resolved (two-body test: 50 steps give a 10 % phase error) |
+| gaia | fewest steps per orbit of the tightest pair during the run | 3.71e+03 | reported only | INFO | pairs form during the collapse; below ~50 their encounters are poorly resolved |
+| gaia | max \|dE/E\| at dt = 0.01 | 1.97e-06 | reported only | INFO | the accuracy of the production runs; whether it is a time-step error is the dt/2 check |
+| gaia | max \|momentum\| / sum m\|v\| | 1.82e-16 | < 1e-10 | PASS |  |
+| gaia | max \|angular momentum\| / sum m\|r\|\|v\| | 2.77e-15 | < 1e-10 | PASS |  |
+| gaia | energy error ratio dt / (dt/2) (>= 2 for a time-step error) | 2 | > 1.4 | PASS | shrinks with dt: a time-step error, not a bug |
+
+**ALL CHECKS PASSED**
+=== job 30574951 finished Thu Dec  3 19:12:10 CET 2026, exit code 0
+
+------------------------------------------------------------
+Sender: LSF System <lsfadmin@hpc.dtu.dk>
+Subject: Job 30574951: <physics_validation> in cluster <dcc> Done
+
+Job <physics_validation> was submitted from host <n-62-27-21> by user <s123142> in cluster <dcc> at Thu Dec  3 18:59:28 2026
+Job was executed on host(s) <n-62-21-75>, in queue <hpcintro>, as user <s123142> in cluster <dcc> at Thu Dec  3 18:59:30 2026
+</zhome/a7/8/77238> was used as the home directory.
+</zhome/a7/8/77238/HPC_Course/LargeModels/LSM2Stars> was used as the working directory.
+Started at Thu Dec  3 18:59:30 2026
+Terminated at Thu Dec  3 19:41:59 2026
+Results reported at Thu Dec  3 19:41:59 2026
+
+Your job looked like:
+
+------------------------------------------------------------
+# LSBATCH: User input
+#!/bin/bash
+# =============================================================================
+#  LSF job script: physics validation (PhysicsValidation.py), one core.
+#
+#  Submit from the folder with SerialImplementation.py:   bsub < PhysicsValidation.sh
+#  Watch: bstat / bjobs -w        Results: PhysicsValidation_<jobid>/PhysicsValidationSummary.md
+#
+#  Runs as ONE process (no mpirun): it validates the serial physics; the MPI
+#  versions are validated against the serial program by batch.sh MODE=validate,
+#  validate_hier.sh and compare_final.py. A full run takes about 5-15 minutes.
+#
+#  Choose what runs by editing the settings below (LSF does not pass your
+#  shell variables on to the job). To check final states written by MPI runs
+#  (--save-final), set FINAL and INITIAL.
+#
+#  On a laptop, run the Python script directly instead:
+#      python3 PhysicsValidation.py --quick
+# =============================================================================
+#BSUB -J physics_validation
+#BSUB -q hpcintro
+#BSUB -n 1
+#BSUB -R "span[hosts=1]"
+#BSUB -R "rusage[mem=4GB]"
+#BSUB -W 00:40
+#BSUB -o physics_validation_%J.out
+#BSUB -e physics_validation_%J.err
+
+# ----------------------------------------------------------------- settings
+TESTS="twobody plummer merge gaia"         # add "final" with FINAL/INITIAL below
+QUICK=""                                    # "--quick" for a ~1 minute check
+KERNEL="row"                                # row (serial kernel) or tiled (ParallelImplementation's)
+DT=0.01                                     # as the production runs
+SOFTENING=0.01                              # as the production runs
+GAIA_DATA="gaia_subsets/gaia_nearest_1000.csv"
+GAIA_STEPS=1000                             # steps at DT; the dt/2 run does twice as many
+PLUMMER_N=1000
+
+# Optional: final-state CSVs from any implementation, all started from INITIAL
+# with the same SOFTENING, e.g. FINAL="final_serial_123.csv final_mpi_123.csv"
+FINAL=""
+INITIAL="gaia_subsets/gaia_nearest_1000.csv"
+# ---------------------------------------------------------------------------
+
+module load pandas/2.3.0-python-3.12.11
+module load matplotlib/3.10.3-numpy-2.3.1-python-3.12.11
+module load mpi4py/4.0.3-python-3.12.11-openmpi-5.0.8   # only needed for KERNEL=tiled
+
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
+export MPLBACKEND=Agg PYTHONUNBUFFERED=1
+
+
+(... more ...)
+------------------------------------------------------------
+
+Successfully completed.
+
+Resource usage summary:
+
+    CPU time :                                   758.46 sec.
+    Max Memory :                                 169 MB
+    Average Memory :                             32.60 MB
+    Total Requested Memory :                     4096.00 MB
+    Delta Memory :                               3927.00 MB
+    Max Swap :                                   -
+    Max Processes :                              5
+    Max Threads :                                6
+    Run time :                                   2549 sec.
+    Turnaround time :                            2551 sec.
+
+The output (if any) is above this job summary.
+
+
+
+PS:
+
+Read file <physics_validation_30574951.err> for stderr output of this job.
+
