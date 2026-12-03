@@ -1,0 +1,28 @@
+test,name,value,limit,status,note
+twobody,"integrator loop == SerialImplementation.step (50 steps, bit for bit)",0.0,bit-identical,PASS,
+twobody,convergence order of the position error (first-order integrator: ~1),0.989285994226348,0.8 to 1.3,PASS,
+twobody,convergence order of the max energy error (at least first order),2.0000045616683373,>= 0.8,PASS,2 on a circular orbit: there a is perpendicular to v
+twobody,"position error after 1.25 orbit(s) at dt = 0.01, / a",0.0008958839027142154,< 1e-2,PASS,
+twobody,"max |dE/E| at dt = 0.01 (bounded, not drifting)",6.672720702011145e-09,< 1e-3,PASS,
+twobody,"max angular momentum change, / sum m|r||v|",5.232231100792396e-12,< 1e-10,PASS,exact for kick-drift with central forces: round-off only
+twobody,"max momentum change, / sum m|v|",4.536752159424538e-15,< 1e-10,PASS,round-off only
+plummer,"KS distance, initial radii vs analytic Plummer M(<r)",0.03188411857721557,< 0.094 (1 %),PASS,checks the sampling
+plummer,initial virial ratio 2K/|W|,0.9386329317897409,1 ± 0.1,PASS,
+plummer,"mean virial ratio, second half of the run",1.0170908974344004,1 ± 0.1,PASS,stays in equilibrium
+plummer,half-mass radius change over the run,0.09486277236867413,< 0.12,PASS,
+plummer,"KS distance, final vs initial radii (two-sample)",0.08000000000000002,< 0.133 (1 %),PASS,the profile is kept
+plummer,max |dE/E| at dt = 0.01,0.005537396597057817,< 1e-2,PASS,
+plummer,max |momentum| / sum m|v|,1.222713255910873e-16,< 1e-10,PASS,round-off only
+merge,stars merged away (the test needs some),124.0,> 0,PASS,
+merge,"total mass change, relative",1.2864104993436642e-16,< 1e-13,PASS,
+merge,original stars accounted for (sum of members - N),0.0,= 0,PASS,
+merge,momentum change / sum m|v|,6.659991988039927e-16,< 1e-10,PASS,round-off only
+merge,"centre of mass vs X0 + V0 t, / R",6.280369834735101e-16,< 1e-10,PASS,
+merge,energy change (E1 - E0)/|E0| (merges are inelastic),-0.07535243207656715,reported only,INFO,
+gaia,steps per orbit of the tightest pair at dt,7737.431989590381,reported only,INFO,below ~50 that pair's orbit is poorly resolved (two-body test: 50 steps give a 10 % phase error)
+gaia,fewest steps per orbit of the tightest pair during the run,7580.312457223711,reported only,INFO,pairs form during the collapse; below ~50 their encounters are poorly resolved
+gaia,max |dE/E| at dt = 0.01,3.519059948349077e-07,reported only,INFO,the accuracy of the production runs; whether it is a time-step error is the dt/2 check
+gaia,max |momentum| / sum m|v|,2.1858878309337702e-16,< 1e-10,PASS,
+gaia,max |angular momentum| / sum m|r||v|,3.650362361131066e-15,< 1e-10,PASS,
+gaia,energy error ratio dt / (dt/2),,,INFO,needs a full run (no --quick)
+final,skipped,,,SKIP,no --final files given
