@@ -1,0 +1,204 @@
+=== N = 100000, 20 steps per run (steady state from step 4), runs: none ring none ring
+=== 48 ranks on n-62-21-48 24 n-62-21-77 24 
+
+=== run 1: --hier none (15:22:40)
+MPI: 48 ranks on 2 host(s); 2 node(s) of 24 ranks
+Variant: hier_none_v1 (1 gather per force evaluation); kernel tile rows: auto
+Saved the per-step trace (48 ranks x 20 steps) to bigN_30571654/trace_1_none.npz
+Stars: 100000 at start, 100000 at end
+Simulated 20 steps in 495.15 s (24757.542 ms/step, slowest rank)
+  4.067e+08 interactions/s · ~8.13 GFLOP/s · model bandwidth 13.02 GB/s · peak memory 307 MB
+  communication    0.109 s (slowest rank) · sync 38.971 s
+
+=== run 2: --hier ring (15:30:58)
+MPI: 48 ranks on 2 host(s); 2 node(s) of 24 ranks
+Variant: hier_ring (2 rounds per force evaluation, 1 over the network); kernel tile rows: auto
+Saved the per-step trace (48 ranks x 20 steps) to bigN_30571654/trace_2_ring.npz
+Stars: 100000 at start, 100000 at end
+Simulated 20 steps in 465.03 s (23251.340 ms/step, slowest rank)
+  4.311e+08 interactions/s · ~8.62 GFLOP/s · model bandwidth 13.80 GB/s · peak memory 324 MB
+  communication   11.769 s (slowest rank) · sync 11.019 s
+
+=== run 3: --hier none (15:38:47)
+MPI: 48 ranks on 2 host(s); 2 node(s) of 24 ranks
+Variant: hier_none_v1 (1 gather per force evaluation); kernel tile rows: auto
+Saved the per-step trace (48 ranks x 20 steps) to bigN_30571654/trace_3_none.npz
+Stars: 100000 at start, 100000 at end
+Simulated 20 steps in 486.73 s (24336.605 ms/step, slowest rank)
+  4.110e+08 interactions/s · ~8.22 GFLOP/s · model bandwidth 13.15 GB/s · peak memory 310 MB
+  communication    0.119 s (slowest rank) · sync 35.907 s
+
+=== run 4: --hier ring (15:46:57)
+MPI: 48 ranks on 2 host(s); 2 node(s) of 24 ranks
+Variant: hier_ring (2 rounds per force evaluation, 1 over the network); kernel tile rows: auto
+Saved the per-step trace (48 ranks x 20 steps) to bigN_30571654/trace_4_ring.npz
+Stars: 100000 at start, 100000 at end
+Simulated 20 steps in 466.60 s (23329.787 ms/step, slowest rank)
+  4.297e+08 interactions/s · ~8.59 GFLOP/s · model bandwidth 13.75 GB/s · peak memory 324 MB
+  communication   13.973 s (slowest rank) · sync 13.620 s
+
+=== steady state (steps after 3), from the traces
+ run      variant steps  median s   mean s   min s  forces mean/max s  comm ms  comm %  sync ms          stars
+   1 hier_none_v1    17     24.45    24.81   24.39    23.23 /   24.61      4.9   0.02%   1573.6 100000->100000
+   2    hier_ring    17     23.21    23.20   23.17    22.59 /   23.19    280.6   1.21%    331.2 100000->100000
+   3 hier_none_v1    17     24.33    24.33   24.28    23.16 /   24.33      5.0   0.02%   1173.3 100000->100000
+   4    hier_ring    17     23.28    23.28   23.24    22.56 /   23.27    267.4   1.15%    454.0 100000->100000
+
+Per variant: median of the runs' median steps; spread = (max - min) / mean over its repeats
+  hier_none_v1:    24.39 s/step  (2 run(s), spread 0.5 %, +0.0 % vs hier_none_v1)
+     hier_ring:    23.24 s/step  (2 run(s), spread 0.3 %, -4.7 % vs hier_none_v1)
+Hosts: n-62-21-48;n-62-21-77
+A difference between variants that is smaller than the spread between repeats of the same variant is noise.
+
+=== bigN_30571654/trace_1_none.npz
+bigN_30571654/trace_1_none.npz: hier_none_v1 on gaia_subsets/gaia_clusters_C1_n100000.csv, 48 ranks on 2 node(s), 17 steps after skipping 3, tile rows 0
+step (slowest rank, incl. stop check): mean 24809.6 ms, median 24452.7, min 24390.8, max 26346.0
+force time per rank and step: mean 23230.1 ms; time in MPI calls per rank and step: mean 1578.6 ms, min over ranks 198.9 ms
+
+Waiting caused by the slowest rank, per step (forces only):
+  slowest minus average, mean over steps: 1573.0 ms  (6.3 % of a step)
+  systematic (slowest rank's mean - all ranks' mean): 1379.7 ms
+  step-to-step (the rest):  193.3 ms
+
+Per node: mean force time per step, and how often the step's slowest rank is there
+  n-62-21-48      24 ranks  forces  23322.1 ms (ranks 22956.5-24436.2)  slowest rank there in  52.9 % of steps (fair share 50 %)
+  n-62-21-77      24 ranks  forces  23138.2 ms (ranks 22804.7-24609.8)  slowest rank there in  47.1 % of steps (fair share 50 %)
+
+=== bigN_30571654/trace_2_ring.npz
+bigN_30571654/trace_2_ring.npz: hier_ring on gaia_subsets/gaia_clusters_C1_n100000.csv, 48 ranks on 2 node(s), 17 steps after skipping 3, tile rows 0
+step (slowest rank, incl. stop check): mean 23201.0 ms, median 23206.3, min 23165.4, max 23227.9
+force time per rank and step: mean 22588.7 ms; time in MPI calls per rank and step: mean 611.8 ms, min over ranks 9.7 ms
+
+Waiting caused by the slowest rank, per step (forces only):
+  slowest minus average, mean over steps:  602.2 ms  (2.6 % of a step)
+  systematic (slowest rank's mean - all ranks' mean):  602.2 ms
+  step-to-step (the rest):   -0.0 ms
+
+Per node: mean force time per step, and how often the step's slowest rank is there
+  n-62-21-48      24 ranks  forces  22643.4 ms (ranks 22363.5-23190.8)  slowest rank there in 100.0 % of steps (fair share 50 %)
+  n-62-21-77      24 ranks  forces  22534.0 ms (ranks 22208.5-23059.5)  slowest rank there in   0.0 % of steps (fair share 50 %)
+
+=== bigN_30571654/trace_3_none.npz
+bigN_30571654/trace_3_none.npz: hier_none_v1 on gaia_subsets/gaia_clusters_C1_n100000.csv, 48 ranks on 2 node(s), 17 steps after skipping 3, tile rows 0
+step (slowest rank, incl. stop check): mean 24335.1 ms, median 24334.2, min 24276.2, max 24397.2
+force time per rank and step: mean 23156.2 ms; time in MPI calls per rank and step: mean 1178.4 ms, min over ranks 5.7 ms
+
+Waiting caused by the slowest rank, per step (forces only):
+  slowest minus average, mean over steps: 1172.7 ms  (4.8 % of a step)
+  systematic (slowest rank's mean - all ranks' mean): 1172.7 ms
+  step-to-step (the rest):   -0.0 ms
+
+Per node: mean force time per step, and how often the step's slowest rank is there
+  n-62-21-48      24 ranks  forces  23224.4 ms (ranks 22525.2-24329.0)  slowest rank there in 100.0 % of steps (fair share 50 %)
+  n-62-21-77      24 ranks  forces  23088.0 ms (ranks 22840.4-24191.1)  slowest rank there in   0.0 % of steps (fair share 50 %)
+
+=== bigN_30571654/trace_4_ring.npz
+bigN_30571654/trace_4_ring.npz: hier_ring on gaia_subsets/gaia_clusters_C1_n100000.csv, 48 ranks on 2 node(s), 17 steps after skipping 3, tile rows 0
+step (slowest rank, incl. stop check): mean 23277.3 ms, median 23275.7, min 23239.0, max 23326.2
+force time per rank and step: mean 22555.4 ms; time in MPI calls per rank and step: mean 721.4 ms, min over ranks 11.7 ms
+
+Waiting caused by the slowest rank, per step (forces only):
+  slowest minus average, mean over steps:  709.7 ms  (3.0 % of a step)
+  systematic (slowest rank's mean - all ranks' mean):  709.7 ms
+  step-to-step (the rest):    0.0 ms
+
+Per node: mean force time per step, and how often the step's slowest rank is there
+  n-62-21-48      24 ranks  forces  22604.0 ms (ranks 22199.5-23265.1)  slowest rank there in 100.0 % of steps (fair share 50 %)
+  n-62-21-77      24 ranks  forces  22506.7 ms (ranks 22248.4-22901.8)  slowest rank there in   0.0 % of steps (fair share 50 %)
+
+Done: bigN_30571654/
+
+------------------------------------------------------------
+Sender: LSF System <lsfadmin@hpc.dtu.dk>
+Subject: Job 30571654: <bigN> in cluster <dcc> Done
+
+Job <bigN> was submitted from host <n-62-27-21> by user <s123142> in cluster <dcc> at Thu Dec  3 15:22:36 2026
+Job was executed on host(s) <24*n-62-21-48>, in queue <hpcintro>, as user <s123142> in cluster <dcc> at Thu Dec  3 15:22:38 2026
+                            <24*n-62-21-77>
+</zhome/a7/8/77238> was used as the home directory.
+</zhome/a7/8/77238/HPC_Course/LargeModels/LSM2Stars> was used as the working directory.
+Started at Thu Dec  3 15:22:38 2026
+Terminated at Thu Dec  3 16:32:52 2026
+Results reported at Thu Dec  3 16:32:52 2026
+
+Your job looked like:
+
+------------------------------------------------------------
+# LSBATCH: User input
+#!/bin/bash
+# =============================================================================
+#  BigNCompare.sh: one large-N point. N = 100 000 on 2 nodes (48 ranks):
+#  is the hierarchical ring (v3b) faster than one Allgatherv per step (v1)?
+#  Submit from the project root with:   bsub < BigNCompare.sh
+#
+#  Both variants run in ONE job, so they run on the same node pair. In
+#  Hierarchical_Ring_results, different node pairs differed by 5-10 %, which
+#  is more than the difference we are looking for. The runs alternate
+#  (A B A B), so a core that slows down for a while makes two repeats of the
+#  same variant disagree instead of looking like a difference between variants.
+#  All runs use HierarchicalImplementation.py, so the only change is the exchange:
+#      --hier none   v1's path: one Allgatherv of all N positions per step
+#      --hier ring   v3b: ring over the 2 nodes (node Allgatherv + 1 network
+#                    round, overlapped with the kernel)
+#
+#  Expected cost, scaled from N = 19 200 (~855 ms of kernel per step, ~9 M
+#  pairs/s per rank): 100 000^2 / 48 pairs per rank -> ~23 s per step.
+#  STEPS=20 -> ~8 min per run, ~35 min for four runs. --time-limit 900 per run
+#  is a guard: if a run is slower than expected, it stops itself and still
+#  writes its results row and trace before the job's walltime.
+#
+#  Environment variables (LSF passes them to the job):
+#      VARIANTS  default "none ring none ring"; e.g. VARIANTS="none ring shm none"
+#      STEPS     steps per run (default 20)
+#      SKIP      first steps left out of the steady state (default 3)
+#      N         stars (default 100000)
+#  The data file gaia_subsets/gaia_clusters_C1_n<N>.csv is made in the job if
+#  it is missing. It's better to make it on the login node first:
+#      python3 IO_Improvements/MakeClusters.py --clusters 1 --n 100000
+#  n-62-21-75 (the turbo node, results point 10) is kept out of the job.
+#  Results rows go to results.csv as steps900_hier_hier-<variant>_n<N>_p48,
+#  so  ./time.sh --summary 100000  lists them too. Traces: bigN_<jobid>/.
+#
+#  Every mpirun line is ONE line: bsub < script mangles lines ending in "\".
+# =============================================================================
+#BSUB -J bigN
+#BSUB -q hpcintro
+#BSUB -n 48
+#BSUB -R "select[hname!='n-62-21-75'] span[ptile=24]"
+#BSUB -R "rusage[mem=2GB]"
+#BSUB -W 1:10
+#BSUB -o bigN_%J.out
+#BSUB -e bigN_%J.err
+
+module load pandas/2.3.0-python-3.12.11 matplotlib/3.10.3-numpy-2.3.1-python-3.12.11 mpi4py/4.0.3-python-3.12.11-openmpi-5.0.8
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 MPLBACKEND=Agg PYTHONUNBUFFERED=1
+
+N=${N:-100000}
+STEPS=${STEPS:-20}
+
+(... more ...)
+------------------------------------------------------------
+
+Successfully completed.
+
+Resource usage summary:
+
+    CPU time :                                   92140.00 sec.
+    Max Memory :                                 11859 MB
+    Average Memory :                             8504.27 MB
+    Total Requested Memory :                     98304.00 MB
+    Delta Memory :                               86445.00 MB
+    Max Swap :                                   -
+    Max Processes :                              56
+    Max Threads :                                172
+    Run time :                                   4214 sec.
+    Turnaround time :                            4216 sec.
+
+The output (if any) is above this job summary.
+
+
+
+PS:
+
+Read file <bigN_30571654.err> for stderr output of this job.
+
