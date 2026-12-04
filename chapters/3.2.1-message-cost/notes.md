@@ -1,6 +1,6 @@
 # 3.2.1 What a message costs (C0)
 
-Report: section 3.2.1. Communication alone, no physics: the time of one call against the message size and the number of ranks, fitted to `T = μ + s/B`. The fit predicts what each scheme of `../3-2-2-schemes-compared/` should cost.
+Report: section 3.2.1. Communication alone, no physics: the time of one call against the message size and the number of ranks, fitted to `T = μ + s/B`. The fit predicts what each scheme of `../3.2.2-rounds/` should cost.
 
 ## Layout
 
@@ -22,7 +22,7 @@ Report: section 3.2.1. Communication alone, no physics: the time of one call aga
 | 10 000 | 190 / 168 / 52 | 579 / 217 / 109 |
 
 
-What these numbers predicted for the schemes, and what came of it: `../3-2-2-schemes-compared/README.md`.
+What these numbers predicted for the schemes, and what came of it: `../3.2.2-rounds/notes.md`.
 
 ## Running C0 and getting the results off the cluster
 

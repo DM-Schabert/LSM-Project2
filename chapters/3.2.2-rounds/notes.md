@@ -8,7 +8,7 @@ Every star feels every other star, so in every time step each rank needs positio
 
 What we know from the Amdahl campaign (`chapters/3.1.1-scaling/results.html`): on one node and with large N, communication costs almost nothing (N = 5 000, P = 24: about 0.3 ms per step against about 120 ms of computing). With small N it is a large part of each step (N = 50: about a quarter of the step loop). So differences between the schemes will show **at small N, across nodes and at large P**, and hardly at all on one node with large N. Finding that is a result too.
 
-**Answer so far (C2, C3, C4).** Up to N = 20 000 and P = 48 the network is not the limit: the Allgatherv of v1 is 0.12 % of a step at N = 20 000 on two nodes, and v1 nearly doubles its speed from one node to two (×1.98). 2D is slightly better than v1 only at N = 50; the ring loses at small N because it calls the force kernel P times per step. The differences at large N come from the force kernel, not from the bytes sent (the 20 MB tiles no longer fit a core's share of the L3 when every core is busy; measured in `../3-2-6-cache/`). Why the ring's overlap does not help: `../3-2-4-overlap/`.
+**Answer so far (C2, C3, C4).** Up to N = 20 000 and P = 48 the network is not the limit: the Allgatherv of v1 is 0.12 % of a step at N = 20 000 on two nodes, and v1 nearly doubles its speed from one node to two (×1.98). 2D is slightly better than v1 only at N = 50; the ring loses at small N because it calls the force kernel P times per step. The differences at large N come from the force kernel, not from the bytes sent (the 20 MB tiles no longer fit a core's share of the L3 when every core is busy; measured in `../3.2.6-cache-and-tiles/`). Why the ring's overlap does not help: `../3.2.4-overlap/`.
 
 ```bash
 python3 chapters/3.2.2-rounds/make_page.py      # C2, C3, C4 from results.csv into results.html
@@ -22,10 +22,10 @@ open chapters/3.2.2-rounds/results.html
 | `../../ParallelImplementation.py` | **all three schemes**, chosen with `--decomposition allgather` (v1, default), `ring` (Pelle) or `2d`. One program, so every scheme shares loading, timers, the stop logic and the results row |
 | `results.html` | **the results**: C2 (one node), C3 (two nodes) and C4 (overlap) for all schemes, in the same style as the other results pages; open it in a browser |
 | `make_page.py` | writes the C2/C3 numbers from `../../results.csv` into the data block of `results.html`, with the node-speed correction (see below) |
-| `../2-3-2d-decomposition/` | the 2D scheme explained |
-| `../2-5-correctness/` | C1: every scheme against the serial run |
-| `../3-2-1-message-cost/` | C0: communication alone, the fit `T = μ + s/B` |
-| `../3-2-4-overlap/` | why the ring's overlap does not help, in depth |
+| `../2.3-communication-strategies/` | the 2D scheme explained |
+| `../2.6-validation/` | C1: every scheme against the serial run |
+| `../3.2.1-message-cost/` | C0: communication alone, the fit `T = μ + s/B` |
+| `../3.2.4-overlap/` | why the ring's overlap does not help, in depth |
 
 ## Rules
 
@@ -55,7 +55,7 @@ Expectations to check:
 - 2D needs a grid close to square to pay off: at P = 24 (6 × 4) each rank receives about 0.2 N positions plus 0.17 N forces instead of N positions; at P = 64 (8 × 8) about 0.11 N plus 0.13 N.
 - Memory is not the limit at our sizes: all 626 000 Gaia stars are 15 MB of positions per rank.
 
-**Numbers from C0, written down before measuring the schemes**: the table is in `../3-2-1-message-cost/README.md`. What they predicted:
+**Numbers from C0, written down before measuring the schemes**: the table is in `../3.2.1-message-cost/notes.md`. What they predicted:
 
 - **Ring, 1 node, N = 50:** about 26 µs more per step than v1, on a step loop of about 156 µs. Without other effects the efficiency at P = 24 should drop from 38 % to about 33 %.
 - **2D, small N:** about 5 µs less communication per step (1 node), 10 µs less on 2 nodes. In addition, 2D splits the work more finely: at N = 50, P = 24 (6 × 4) the largest tile has 9 × 13 = 117 pairs against a mean of 104 (1.12), while v1's largest block of 3 stars against a mean of 2.08 is 1.44. So 2D should also wait less for the slowest rank at small N.
@@ -66,13 +66,13 @@ Expectations to check:
 
 | # | What | N | P | Nodes |
 |---|---|---|---|---|
-| C0 | Communication alone: `Allgatherv`, ring of `Sendrecv`, `Bcast` + `Allreduce`. Fit latency μ and bandwidth B (`../3-2-1-message-cost/`) | message sizes of 50 to 100 000 stars | 2 to 24 (48) | 1 and 2 |
-| C1 | Correctness of every scheme against the serial run (`../2-5-correctness/`) | 5, 100, 1 000 (5 < P: empty blocks) | 1, 2, 3, 4, 6, 7, 8, 12, 16, 24 | 1 |
+| C0 | Communication alone: `Allgatherv`, ring of `Sendrecv`, `Bcast` + `Allreduce`. Fit latency μ and bandwidth B (`../3.2.1-message-cost/`) | message sizes of 50 to 100 000 stars | 2 to 24 (48) | 1 and 2 |
+| C1 | Correctness of every scheme against the serial run (`../2.6-validation/`) | 5, 100, 1 000 (5 < P: empty blocks) | 1, 2, 3, 4, 6, 7, 8, 12, 16, 24 | 1 |
 | C2 | Strong scaling per scheme (with the Amdahl framework, one label per scheme) | 50, 100, 1 000, 5 000 | 1 … 24 | 1 |
 | C3 | The same across two nodes | 50, 1 000, 5 000, 20 000 | 1 … 48 | 2 |
 | C4 | Overlap on and off (ring) | as C2 and C3 (the two ring labels) | 1 … 48 | 1 and 2 |
-| C6 | In depth: why overlap does not help. Two ranks, one message of 64 B to 4 MB, Isend/Irecv against Sendrecv, with and without Testall (`../3-2-4-overlap/`) | — | 2 | 1 and 2 |
-| C5 | Memory per rank against N: done in depth in `../3-1-2-memory/` | 1 000 to 589 993 | 1 … 48 | 1 and 2 |
+| C6 | In depth: why overlap does not help. Two ranks, one message of 64 B to 4 MB, Isend/Irecv against Sendrecv, with and without Testall (`../3.2.4-overlap/`) | — | 2 | 1 and 2 |
+| C5 | Memory per rank against N: done in depth in `../3.1.2-memory-io-merges/` | 1 000 to 589 993 | 1 … 48 | 1 and 2 |
 
 ## Running C2 and C3 on the cluster
 
@@ -96,7 +96,7 @@ For the page, `python3 chapters/3.2.2-rounds/make_page.py` takes the latest job 
 
 ## Status
 
-C1 on the cluster (job 30082644, `../2-5-correctness/out/validate_30082644.csv`): 228 runs, N = 5, 100, 1 000, P = 1 … 24, 20 steps, all passed. The positions agree exactly after 20 steps (they move too little to show a difference); the velocities carry the difference. At N = 1 000 every scheme that sums in a different order ends at the same 1.3e-13: rounding differences of about 1e-16 grow over the 20 steps, most likely through a close pair of stars, and the growth is the same whatever the summation order. That is four orders of magnitude below the tolerance.
+C1 on the cluster (job 30082644, `../2.6-validation/out/validate_30082644.csv`): 228 runs, N = 5, 100, 1 000, P = 1 … 24, 20 steps, all passed. The positions agree exactly after 20 steps (they move too little to show a difference); the velocities carry the difference. At N = 1 000 every scheme that sums in a different order ends at the same 1.3e-13: rounding differences of about 1e-16 grow over the 20 steps, most likely through a close pair of stars, and the growth is the same whatever the summation order. That is four orders of magnitude below the tolerance.
 
 | Scheme | Expectation written | Implemented | Correct (C1) | Measured, 1 node | Measured, 2 nodes |
 |---|---|---|---|---|---|
@@ -106,7 +106,7 @@ C1 on the cluster (job 30082644, `../2-5-correctness/out/validate_30082644.csv`)
 
 C2 on one node (jobs 30083330–30083344, `--tile-rows 0`, `v1-tile` as the reference) is on `results.html` (campaign C2). The C0 prediction for the ring missed by a factor of about 90 at N = 50: C0 timed the messages only, but the ring calls the force kernel P times per step and each call has a fixed cost of about 70 µs in Python. At large N the differences between the schemes also come from the kernel (summed kernel time of all ranks at N = 5 000, P = 24, relative to P = 1: v1 1.29, 2D 1.37, ring 1.63), not from the bytes sent.
 
-C3 and C4 on two nodes (jobs 30099619–30099637, 480 runs, all finished, `NODES=2`, P = 1 … 48, N = 50, 1 000, 5 000, 20 000) are on `results.html`. In short: the second node pays off from N ≈ 1 000 on for v1 and 2D (×1.76 to ×1.98 from P = 24 to 48) and makes N = 50 slower for every scheme. The network costs v1 0.12–5 % of a step at N ≥ 1 000. At P = 32 (24 + 8 ranks) and N ≥ 5 000 the Allgatherv is 4–6 times slower than at P = 48 (the fastest rank 4 times), at N = 1 000 about twice. Rasmus followed this up in `../../chapters/3.2.5-waiting-and-balancing/allgather-node-balance/` (N = 5 000, P = 32): Open MPI's own ring algorithm makes the Allgatherv alone 3–4.6 times faster than the default (78–82 against 235–380 µs); in the program it cuts the communication by a third (1 043 → 685 µs per step at 24 + 8) but leaves the step unchanged (99.0 against 100.1 ms). The overlap of the ring brings nothing on two nodes either. The memory per rank is about 220 MB on one node and 270–300 MB on two, at every N: it is MPI, not the stars (measured in depth in `../3-1-2-memory/`).
+C3 and C4 on two nodes (jobs 30099619–30099637, 480 runs, all finished, `NODES=2`, P = 1 … 48, N = 50, 1 000, 5 000, 20 000) are on `results.html`. In short: the second node pays off from N ≈ 1 000 on for v1 and 2D (×1.76 to ×1.98 from P = 24 to 48) and makes N = 50 slower for every scheme. The network costs v1 0.12–5 % of a step at N ≥ 1 000. At P = 32 (24 + 8 ranks) and N ≥ 5 000 the Allgatherv is 4–6 times slower than at P = 48 (the fastest rank 4 times), at N = 1 000 about twice. Rasmus followed this up in `../../chapters/3.2.5-waiting-and-balancing/allgather-node-balance/` (N = 5 000, P = 32): Open MPI's own ring algorithm makes the Allgatherv alone 3–4.6 times faster than the default (78–82 against 235–380 µs); in the program it cuts the communication by a third (1 043 → 685 µs per step at 24 + 8) but leaves the step unchanged (99.0 against 100.1 ms). The overlap of the ring brings nothing on two nodes either. The memory per rank is about 220 MB on one node and 270–300 MB on two, at every N: it is MPI, not the stars (measured in depth in `../3.1.2-memory-io-merges/`).
 
 ## Results page
 

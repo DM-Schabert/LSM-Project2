@@ -99,7 +99,7 @@ Open **`results.html`** for the charts. Campaign `v1-numpy_20261111_0949`, jobs 
 - For N ≤ 100, Karp–Flatt rises with P: an overhead that grows with P, so Amdahl's law alone does not describe the curve. The causes are the uneven split of the stars (at N = 50 and P = 24 some ranks hold 3 stars, the average is 2.1, which alone limits E to 69 %), the Allgather latency (communication 0.18 s → 0.71 s over 20 000 steps, mean over the ranks), and the fixed Python work per step.
 - Start-up per launch: 1.3–1.4 s for the serial program, 1.80 s + 28 ms per rank with mpirun, the same for every N.
 - The first runs (10 Nov, other nodes) gave the same S and E within ±4 points: speed-ups are reproducible, absolute times differ by node.
-- Not yet measured: N = 300 (between 51 % and 91 %). Two nodes and the other schemes were measured later with the same scripts: C2 and C3 in `../3-2-2-schemes-compared/`.
+- Not yet measured: N = 300 (between 51 % and 91 %). Two nodes and the other schemes were measured later with the same scripts: C2 and C3 in `../3.2.2-rounds/`.
 
 To update `results.html` after a new campaign (e.g. with N = 300), from the repository root:
 

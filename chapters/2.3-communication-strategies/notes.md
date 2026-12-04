@@ -8,4 +8,4 @@ The code is `--decomposition 2d` in `../../ParallelImplementation.py` (class `Gr
 - Every step: an `Allgatherv` of the positions within the column, the forces of one tile of the pair table, an `Allreduce` of the partial forces within the row.
 - Merging is not implemented for 2D: it needs `--merge-radius 0`.
 
-What each scheme sends and holds, and what we expected of it: `../3-2-2-schemes-compared/README.md`. Correctness: `../2-5-correctness/`.
+What each scheme sends and holds, and what we expected of it: `../3.2.2-rounds/notes.md`. Correctness: `../2.6-validation/`.

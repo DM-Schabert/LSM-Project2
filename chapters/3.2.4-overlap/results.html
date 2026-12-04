@@ -147,7 +147,7 @@
 <div class="iso-page">
 <div class="iso">
   <header class="iso-head">
-    <p class="iso-meta page-nav">All results: <a href="../overview.html">Overview</a> · <a href="../presentation.html">Presentation</a> · <a href="../3-1-1-scaling-amdahl/results.html">Amdahl</a> · <a href="../3-2-2-schemes-compared/results.html">Communication</a> · <a href="../2-3-2d-decomposition/2d_decomposition.html">2D explainer</a> · <b>Overlap</b> · <a href="../3-1-2-memory/results.html">Memory</a></p>
+    <p class="iso-meta page-nav">All results: <a href="../overview.html">Overview</a> · <a href="../presentation.html">Presentation</a> · <a href="../3.1.1-scaling/results.html">Amdahl</a> · <a href="../3.2.2-rounds/results.html">Communication</a> · <a href="../2.3-communication-strategies/2d_decomposition.html">2D explainer</a> · <b>Overlap</b> · <a href="../3.1.2-memory-io-merges/results.html">Memory</a></p>
     <h1 class="iso-title">Why the ring's overlap does not help</h1>
     <p class="iso-lede">The ring can start sending the next block (<code class="iso-code">Isend</code>/<code class="iso-code">Irecv</code>) and compute while it travels. In C4 that brought nothing, on one node and on two, and at small N it cost 7–10 %. Here two ranks exchange one message of each size while they compute with the force kernel, to see whether the transfer is hidden at all, and why not.</p>
     <p class="iso-meta" id="meta">—</p>
