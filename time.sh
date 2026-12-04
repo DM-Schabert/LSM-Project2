@@ -46,7 +46,7 @@
 #      10000) --snapshot-method $IO_METHOD (mpiio, the default, or gather),
 #      written to snapshots/<run name>/. Only with --program cluster.
 #  --program cluster (default) / parallel / hier
-#      cluster:  IO_Improvements/ClusterImplementation.py (lean per-step path)
+#      cluster:  chapters/2.4-clusters/ClusterImplementation.py (lean per-step path)
 #      parallel: ParallelImplementation.py, the team's code (v1 allgather by
 #                default; ring or 2-D with -- --decomposition ...)
 #      hier:     HierarchicalImplementation.py (v3, Hierarchical_Ring_Plan_v1):
@@ -91,7 +91,7 @@
 #      more than one CPU model.
 #
 #  The input is gaia_subsets/gaia_clusters_C<C>_n<n per cluster>.csv; it is
-#  made with IO_Improvements/MakeClusters.py if it isn't there yet (all files
+#  made with chapters/2.4-clusters/MakeClusters.py if it isn't there yet (all files
 #  before any job is submitted). Options for MakeClusters go in MAKE_ARGS, e.g.
 #  MAKE_ARGS="--min-gap 1.5" when C large clusters don't fit at theta <= 0.5.
 #  Every job reserves whole nodes, so no other job shares its cores: rank
@@ -178,7 +178,7 @@ for P in $RANKS; do
     fi
 done
 case "$PROGRAM" in
-    cluster)  SCRIPT="IO_Improvements/ClusterImplementation.py" ;;
+    cluster)  SCRIPT="chapters/2.4-clusters/ClusterImplementation.py" ;;
     parallel) SCRIPT="ParallelImplementation.py" ;;
     hier)     SCRIPT="HierarchicalImplementation.py" ;;
     *)        echo "--program must be cluster, parallel or hier, got '$PROGRAM'" >&2; exit 1 ;;
@@ -350,9 +350,9 @@ for P in $RANKS; do
     [ -f "$DATA" ] && continue
     echo "Making $DATA ($C cluster(s) of $n stars)"
     if $DRY_RUN; then
-        echo "  (dry run: would run python3 IO_Improvements/MakeClusters.py --clusters $C --n $n $MAKE_ARGS)"
+        echo "  (dry run: would run python3 chapters/2.4-clusters/MakeClusters.py --clusters $C --n $n $MAKE_ARGS)"
     else
-        python3 IO_Improvements/MakeClusters.py --clusters "$C" --n "$n" $MAKE_ARGS || {
+        python3 chapters/2.4-clusters/MakeClusters.py --clusters "$C" --n "$n" $MAKE_ARGS || {
             echo "MakeClusters couldn't place $C clusters of $n stars; nothing was submitted." >&2
             echo "Try fewer stars per cluster, or e.g. MAKE_ARGS=\"--min-gap 1.5\" (larger theta)." >&2
             exit 1; }

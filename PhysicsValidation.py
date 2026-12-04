@@ -59,7 +59,7 @@ Usage (from the folder with SerialImplementation.py):
     python3 PhysicsValidation.py --tests final --initial gaia_subsets/gaia_nearest_1000.csv \\
             --final final_serial_123.csv final_mpi_123.csv --softening 0.01
     python3 PhysicsValidation.py --kernel tiled             # the tiled kernel (imports mpi4py)
-On the HPC: bsub < PhysicsValidation.sh
+On the HPC: bsub < chapters/2.6-validation/physics/PhysicsValidation.sh
 
 Units as in SerialImplementation.py: pc, km/s, M_sun, time pc/(km/s) ~ 0.978 Myr.
 """

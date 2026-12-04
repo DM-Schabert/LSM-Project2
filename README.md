@@ -1,85 +1,81 @@
-# isoeff: adaptive Amdahl → Gustafson campaign
+# Gaia N-body with MPI: code and measurements
 
-Run this once for every code version that might be an improvement. It finds out how
-far the version scales and how much N has to grow to keep adding ranks worthwhile.
-Different versions can then be compared on one plot.
+Code and raw data for our report in 02616 Large-Scale Modelling, Project 2.
+The programs simulate stars from the Gaia catalogue by direct summation (every star pulls on every other star).
+They run in parallel with MPI (mpi4py) on the DTU cluster.
 
-```bash
-cd ~/.../code                                          # the folder with ParallelImplementation.py
-chmod +x isoeff/start.sh                               # once
-./isoeff/start.sh v1-numpy --note "baseline, Allgatherv"
-python3 isoeff/controller.py status --campaign isoeff/out/v1-numpy --log
+**How this folder is ordered.** Every measured number in the report comes from one folder in `chapters/`.
+The folder name starts with the section number.
+So if you read a number in Section 3.2.1, open `chapters/3.2.1-message-cost/`.
+There you find the job script that made the data, the raw output and the script that turns it into the table or figure.
+Each chapter folder has a short `notes.md` with the details.
+
+## Layout
+
+```
+README.md                      this file
+SerialImplementation.py        serial program (the reference)
+ParallelImplementation.py      MPI program: Allgather, ring, 2D grid, tiled kernel
+HierarchicalImplementation.py  two-level schemes (ring over nodes, shared memory) and load balancing
+GaiaSubsetSelection.py         makes the star subsets in gaia_subsets/
+PhysicsValidation.py           physics tests of the code (Section 2.6)
+compare_final.py               compares two final states (used by the validation jobs)
+analyse_trace.py               time per rank from a --trace file (Section 3.2.5)
+TestBalanceMeasure.py          checks how the load balancer measures speed (no MPI)
+batch.sh, submit.sh            LSF job for one simulation run, and a helper that submits it with settings
+time.sh, baseline.sh           steps in 300 s at several rank counts, and the baseline runs
+requirements.txt               Python packages
+gaia_cleaned.csv               cleaned Gaia catalogue (input)
+gaia_subsets/                  nearest and random subsets, 2 to 20,000 stars
+results.csv, serial.csv        one line per run, written by the programs
+isoeff/                        weak scaling: the largest number of stars that fits in 300 s (Section 3.1.1)
+plotting-scripts/              general plots from results.csv
+chapters/                      one folder per report section: job scripts, raw data, analysis
+other/                         earlier work that the report does not use
 ```
 
-## The rule
+## Run it
 
-1. **Amdahl (strong scaling).** Keep N fixed and step P up: 1, 2, 4, 8, 12, 16, 24, then whole nodes (48, 72, …).
-2. Each step `P_prev → P` must be **cost-effective**:
-   - marginal efficiency `(S(P)/S(P_prev)) / (P/P_prev) ≥ 0.8` (doubling P must give at least 1.6× more speed-up), **and**
-   - parallel efficiency `E = S/P ≥ 0.5`.
+Run every command from this root folder.
+On the DTU cluster, load the modules as in `batch.sh`.
+On a laptop, `pip install -r requirements.txt` is enough for small runs.
 
-   `S` is measured against the serial program, run in the same job on the same node.
-3. **Gustafson.** When a step fails, `P_prev` is that N's threshold. N then grows (×2 by default), and the same step is tested again. If it now passes, P keeps going up.
-4. **Stop conditions:**
-   - the largest P is still cost-effective (Amdahl's limit lies beyond the hardware; add nodes),
-   - the next N does not fit in a 7-minute job,
-   - or a point fails twice.
+```bash
+# 1,000 stars, 4 ranks, 100 steps, Allgather
+mpirun -np 4 python3 ParallelImplementation.py --data gaia_subsets/gaia_nearest_1000.csv --steps 100 --decomposition allgather
 
-A failing step is measured a second time before it is accepted, so one noisy job cannot set a threshold.
+# the same with the serial program
+python3 SerialImplementation.py --data gaia_subsets/gaia_nearest_1000.csv --steps 100
+```
 
-## How it runs
+The job scripts are LSF scripts. Submit them from this root folder with `bsub < path/to/script.sh`.
+Some jobs write a new output folder into the root folder, for example `bigN_<jobid>/`.
+The outputs we used in the report are already sorted into the chapter folders.
 
-- One campaign = one chain of 7-minute LSF jobs. Each job measures one (N, P) point:
-  - the serial baseline,
-  - then 3 MPI repeats,
-  - each run bounded by the program's own `--time-limit`.
+## Where the numbers of each section come from
 
-  At the end, the job runs the controller, which decides the next point and `bsub`s it.
-- **Subsets are made automatically** (`gaia_subsets/gaia_nearest_<N>.csv`):
-  - `make_subset.py` writes exactly the same file as `GaiaSubsetSelection.py`, but needs no plotly. It uses `GaiaSubsetSelection` itself when that can be imported.
-  - The controller makes the next subset before it submits the job, so no walltime is spent on it.
-- **Code snapshot.** `init` copies all `*.py` from the code folder into the campaign. You can keep editing the next version while a campaign runs.
-- **Time plan.** The time limits come from the campaign's own serial cost fit, `T(N) = a·N + b·N²`. If N gets large, fewer MPI repeats are run. With 7 minutes, the largest N on one node is about 16 000 (the serial baseline is the limit there).
-- **Resumable.** The decision is replayed from `results.csv` every time, so `next` never repeats a point that has already been measured. Use it to:
-  - resume after a broken chain (it detects jobs killed at the walltime and resubmits),
-  - extend a finished campaign (`set`, then `next`).
+All folders below are in `chapters/`.
 
-## Commands
+| Section | Folder | What is in it | Run it again |
+| --- | --- | --- | --- |
+| 2.1 Data and subsets | `2.1-data-and-subsets/` | notebook that picks the subsets, plots of three subsets | `python3 GaiaSubsetSelection.py --n 1000 5000 --save --no-show` |
+| 2.2 One time step, 2.5 Load balancing | none | these sections describe the code in the root folder | |
+| 2.3 Communication strategies | `2.3-communication-strategies/` | page that explains the 2D grid | `--decomposition allgather`, `ring` or `2d` in `ParallelImplementation.py`, `--hier` in `HierarchicalImplementation.py` |
+| 2.4 Clusters | `2.4-clusters/` | cluster programs, cluster runs (`runs/`) | `python3 chapters/2.4-clusters/MakeClusters.py --clusters 1 --n 480` |
+| 2.6 Validation | `2.6-validation/` | MPI against serial (`validate.sh`, `out/`), two-level schemes (`hierarchical/`), physics tests (`physics/`) | `bsub < chapters/2.6-validation/validate.sh`, `bsub < chapters/2.6-validation/hierarchical/validate_hier.sh`, `bsub < chapters/2.6-validation/physics/PhysicsValidation.sh` |
+| 2.7 Measurements | `2.7-measurement-setup/` | hardware of the nodes (`node_info/`), profiles (`profiles/`) | `bash chapters/2.7-measurement-setup/NodeInfo.sh`, `bsub < chapters/2.7-measurement-setup/ProfileJob.sh` |
+| 3.1.1 Strong and weak scaling | `3.1.1-scaling/` and `isoeff/` in the root | strong scaling and Amdahl fit; largest number of stars in 300 s (`isoeff/results.html`) | `bash chapters/3.1.1-scaling/run_all.sh`, then `python3 chapters/3.1.1-scaling/amdahl_analysis.py`; `./isoeff/start.sh v1 --merge-radius 0.001` |
+| 3.1.2 Memory, I/O and merges | `3.1.2-memory-io-merges/` | memory and I/O probes | `bsub < chapters/3.1.2-memory-io-merges/memory_batch.sh`, then `python3 chapters/3.1.2-memory-io-merges/make_page.py` |
+| 3.2.1 Cost of a message | `3.2.1-message-cost/` | ping-pong and exchange benchmarks with fits | `bsub < chapters/3.2.1-message-cost/bench_1node.sh` and `bench_2nodes.sh`, then `python3 chapters/3.2.1-message-cost/analyse_bench.py` |
+| 3.2.2 Fewer rounds | `3.2.2-rounds/` | Allgather, rings and 2D grid compared; five-minute runs (`five-minute-runs/`) | `python3 chapters/3.2.2-rounds/make_page.py` (reads `results.csv`) |
+| 3.2.3 A cheaper call | `3.2.3-cheaper-calls/` | MPI data type benchmark (`data-types/`), five-minute runs with Allgather and shared memory; Allgather algorithms are in `3.2.5-waiting-and-balancing/allgather-node-balance/algorithm_study/` | `cd chapters/3.2.3-cheaper-calls/data-types && bsub < jobs/benchmark.lsf` |
+| 3.2.4 Overlap | `3.2.4-overlap/` | overlap benchmark, five-minute runs with the blocking ring | `bsub < chapters/3.2.4-overlap/overlap_batch.sh`, then `python3 chapters/3.2.4-overlap/make_page.py` |
+| 3.2.5 Waiting and load balancing | `3.2.5-waiting-and-balancing/` | time per rank with and without balancing (`balance-runs/`), placement of ranks on nodes (`allgather-node-balance/`) | `bsub < chapters/3.2.5-waiting-and-balancing/balance_job.sh`, `bsub < chapters/3.2.5-waiting-and-balancing/allgather-node-balance/jobs/compare_placements.lsf` |
+| 3.2.6 Cache and tiles | `3.2.6-cache-and-tiles/` | tile sizes, sockets, hardware counters, 100,000 stars | `bsub < chapters/3.2.6-cache-and-tiles/cache_node.sh` (the other jobs are listed in `notes.md`), then `python3 chapters/3.2.6-cache-and-tiles/analyze.py` |
+| 3.3 Steps in five minutes | `3.3-steps-in-five-minutes/` | final comparison of all versions | `bsub < chapters/3.3-steps-in-five-minutes/bench5_final.sh`, then `python3 chapters/3.3-steps-in-five-minutes/analyze.py` |
+| 3.4 Large runs | `3.4-large-scale/` | two-level schemes with 100,000 stars (`bigN-runs/`) | `bsub < chapters/3.4-large-scale/BigNCompare.sh` |
 
-| What | Command |
-|---|---|
-| start | `./isoeff/start.sh <label> [--note ...] [--n0 500] [--growth 2] [--max-nodes 1] [--marginal 0.8] [--efficiency 0.5]` |
-| progress | `python3 isoeff/controller.py status --campaign isoeff/out/<label> [--log]` |
-| resume | `python3 isoeff/controller.py next --campaign isoeff/out/<label>` |
-| more nodes later | `python3 isoeff/controller.py set --campaign isoeff/out/<label> max_nodes=2`, then `next` |
-| compare versions | `python3 isoeff/plot.py isoeff/out/v1-numpy isoeff/out/v2-ring` |
-| test without LSF | `init ... --executor local --mpirun mpirun` (runs every job right there) |
-| the ring (v2) | `./isoeff/start.sh v2-ring --mpi-args "--decomposition ring"` |
+## Good to know
 
-`--mpi-args` goes to `ParallelImplementation.py` only (the serial baseline doesn't know these options). Write a single option as `--mpi-args=--tile-rows=0`, so the shell doesn't read it as an option of its own.
-
-**Comparing versions fairly:** the serial baseline always uses the v1 kernel, which handles one star per loop iteration. `--tile-rows 0` speeds up the kernel itself (about 2× at small N in testing). A campaign with tiling therefore reports speed-ups that include this kernel gain, not only the parallel gain. To isolate the ring's effect, compare runs that use the same kernel:
-- `v1` (allgather, tile 1) vs. `v2-ring` (ring, tile 1)
-- `v1-tile` (allgather, tile 0) vs. `v2-ring-tile` (ring, tile 0)
-
-Other settings, all stored in `config.json` and changeable with `set`:
-
-- `at_max_p=grow`: keep growing N at the largest P (pure weak scaling)
-- `mpi_reps`, `min_steps`, `reserve_s`, `queue`, `map_opts` (e.g. `"--map-by core --bind-to core"`)
-- `merge_radius`: 0 by default, so N and the work per step stay constant during a run
-
-## Output (`isoeff/out/<label>/`)
-
-- `points.csv`: one row per (N, P): serial and MPI ms/step, S, E, marginal efficiency, Karp–Flatt serial fraction, verdict, hosts
-- `thresholds.csv`: the last cost-effective P for every N where a step failed
-- `decisions.log`: every decision in words, with the cost-model fit
-- `plots/`:
-  - speed-up vs. P and efficiency vs. P, one line per N
-  - the isoefficiency path: for each P, the N at which P became cost-effective
-- `results.csv`, `logs/`, `jobs/` (the exact job scripts), `jobs.json`, `DONE` (why it stopped)
-
-## Before trusting a campaign
-
-- Run `MODE=validate` with `batch.sh` on the new version first. This campaign only measures speed, not correctness.
-- Check `--report-bindings` in the first job's `.err` file.
-- The chain needs `bsub` to work from inside a job. If the first job's `.out` ends in "bsub failed", run `next` from a login node after each job. The resume detection handles that.
+- Job outputs are named after the LSF job id. For example, `bigN_30571654/` holds the data and `bigN_30571654.out` the log of one job.
+- `other/` holds earlier work: first scaling tests, Gustafson scaling, pilot runs, the run with all stars and planning notes. The report does not use it.

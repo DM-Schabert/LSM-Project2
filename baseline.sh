@@ -25,7 +25,7 @@
 #    hier    v3 ladder on 2 nodes (Hierarchical_Ring_Plan_v1), one change at
 #            a time: v1, v2 ring, then HierarchicalImplementation.py with
 #            --hier none / allgather / ring / shm, at N = 4 800, 480, 100 (18)
-#            First: bsub < validate_hier.sh (all variants against v1).
+#            First: bsub < chapters/2.6-validation/hierarchical/validate_hier.sh (all variants against v1).
 #    hier96  the same ladder on 4 nodes, N = 4 800 and 480 (only if the
 #            probe shows 96-rank jobs start)                               (12)
 #    big     2 nodes, N = 19 200 and 9 600: v1, v2, v1 with tiles as small
