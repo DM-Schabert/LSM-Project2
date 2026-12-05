@@ -1,0 +1,75 @@
+AllStars segment, job 30593736
+Started Sat Dec  5 10:05:36 CET 2026 on n-62-21-47 n-62-21-75 (144 ranks, 144 clusters)
+From step 0 towards 10000; stops itself after 3300 s
+Folder: /zhome/a7/8/77238/HPC_Course/LargeModels/LSM2Stars/allstars
+
+STOPPED: no progress in this segment (mpirun exit status 1)
+Ended Sat Dec  5 10:05:38 CET 2026; steps 0 -> -1
+
+No new segment was submitted (a crash would otherwise loop through the queue).
+Check /zhome/a7/8/77238/HPC_Course/LargeModels/LSM2Stars/allstars/logs/segment_30593736.err and .log, fix the problem, then run ./AllStars.sh
+from the login node; it resumes from step 0. Last lines of the error file:
+  4. If none of a hostfile, the --host command line parameter, or an
+     RM is present, PRRTE defaults to the number of processor cores
+
+In all the above cases, if you want PRRTE to default to the number
+of hardware threads instead of the number of processor cores, use the
+--use-hwthread-cpus option.
+
+Alternatively, you can use the --map-by :OVERSUBSCRIBE option to ignore the
+number of available slots when deciding the number of processes to
+launch.
+--------------------------------------------------------------------------
+
+This segment:
+
+
+Progress: step 0 of 10,000 (0.0 %)
+Segments so far: 0
+
+Full program output: /zhome/a7/8/77238/HPC_Course/LargeModels/LSM2Stars/allstars/logs/segment_30593736.log
+
+------------------------------------------------------------
+Sender: LSF System <lsfadmin@hpc.dtu.dk>
+Subject: Job 30593736: <allstars_step0_of10000> in cluster <dcc> Exited
+
+Job <allstars_step0_of10000> was submitted from host <n-62-27-17> by user <s123142> in cluster <dcc> at Sat Dec  5 10:05:33 2026
+Job was executed on host(s) <24*n-62-21-75>, in queue <hpcintro>, as user <s123142> in cluster <dcc> at Sat Dec  5 10:05:35 2026
+                            <24*n-62-21-47>
+</zhome/a7/8/77238> was used as the home directory.
+</zhome/a7/8/77238/HPC_Course/LargeModels/LSM2Stars> was used as the working directory.
+Started at Sat Dec  5 10:05:35 2026
+Terminated at Sat Dec  5 10:32:07 2026
+Results reported at Sat Dec  5 10:32:07 2026
+
+Your job looked like:
+
+------------------------------------------------------------
+# LSBATCH: User input
+/zhome/a7/8/77238/HPC_Course/LargeModels/LSM2Stars/AllStars.sh --segment
+------------------------------------------------------------
+
+TERM_OWNER: job killed by owner.
+Exited with exit code 1.
+
+Resource usage summary:
+
+    CPU time :                                   1.21 sec.
+    Max Memory :                                 5 MB
+    Average Memory :                             3.18 MB
+    Total Requested Memory :                     98304.00 MB
+    Delta Memory :                               98299.00 MB
+    Max Swap :                                   -
+    Max Processes :                              1
+    Max Threads :                                1
+    Run time :                                   1592 sec.
+    Turnaround time :                            1594 sec.
+
+The output (if any) is above this job summary.
+
+
+
+PS:
+
+Read file <allstars/logs/segment_30593736.err> for stderr output of this job.
+
