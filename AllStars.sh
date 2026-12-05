@@ -38,15 +38,18 @@
 #  EMAIL="" turns the emails off.
 #
 #  Settings (environment variables; defaults in brackets):
-#      NODES [6]  RANKS_PER_NODE [24]  CLUSTERS [NODES*RANKS_PER_NODE]
-#      STEPS [10000]  EVERY [100]  MERGE [0.01]  WALL [1:00] per segment (H:MM)
+#      NODES [4]  RANKS_PER_NODE [24]  CLUSTERS [NODES*RANKS_PER_NODE]
+#      STEPS [10000]  EVERY [100]  MERGE [0.01]  WALL [4:00] per segment (H:MM)
+#  hpcintro limits: 96 slots per user at a time (hpcintro_default_slot_limit),
+#  so at most 4 nodes; RUNLIMIT 240 min, so WALL at most 4:00. A job above
+#  either limit stays pending forever (bjobs -p shows why).
 #      RESERVE [300] s of each walltime kept for start-up, saving and the next bsub
 #      OUT [allstars]  QUEUE [hpcintro]  MEM [2GB per rank]  MAX_SEGMENTS [40]
 #      CSV [gaia_cleaned.csv]  DATA [gaia_subsets/gaia_all_C<CLUSTERS>.csv]
 #      EXTRA [""] more options for AllStarsRun.py, e.g. EXTRA="--tile-rows 0"
 #      MPIRUN_OPTS ["--map-by core --bind-to core --report-bindings"]
 #      EMAIL [$USER@student.dtu.dk]
-#  Example: EMAIL=me@gmail.com WALL=4:00 ./AllStars.sh   (--status shows the queue's RUNLIMIT)
+#  Example: EMAIL=me@gmail.com ./AllStars.sh   (--status shows the queue's RUNLIMIT)
 #
 #  Output in $OUT/: snapshots/ (step_<k>.bin, ~52 MB each for 590 000 stars),
 #  merges/, segments/ (time of every step, time and memory of every rank),
@@ -59,14 +62,26 @@ SELF="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/$(basename "${BASH_SOURCE[0]
 ROOT="$(dirname "$SELF")"
 cd "$ROOT" || exit 1
 
-export NODES=${NODES:-6}
+# Inside a job: the settings come from the file written when the job was submitted,
+# because LSF here doesn't pass the submitting shell's variables (NODES=2 ...) on.
+if [ "${1:-}" = "--segment" ] && [ -n "${2:-}" ]; then
+    if [ -f "$2" ]; then
+        # shellcheck disable=SC1090
+        source "$2"
+    else
+        echo "Settings file $2 is missing; can't run the segment with the right settings" >&2
+        exit 1
+    fi
+fi
+
+export NODES=${NODES:-4}
 export RANKS_PER_NODE=${RANKS_PER_NODE:-24}
 P=$((NODES * RANKS_PER_NODE))
 export CLUSTERS=${CLUSTERS:-$P}
 export STEPS=${STEPS:-10000}
 export EVERY=${EVERY:-100}
 export MERGE=${MERGE:-0.01}
-export WALL=${WALL:-1:00}
+export WALL=${WALL:-4:00}
 export RESERVE=${RESERVE:-300}
 export OUT=${OUT:-allstars}
 export QUEUE=${QUEUE:-hpcintro}
@@ -75,9 +90,9 @@ export MAX_SEGMENTS=${MAX_SEGMENTS:-40}
 export CSV=${CSV:-gaia_cleaned.csv}
 export DATA=${DATA:-gaia_subsets/gaia_all_C${CLUSTERS}.csv}
 export EXTRA=${EXTRA:-}
-export MPIRUN_OPTS=${MPIRUN_OPTS:---map-by core --bind-to core --report-bindings}
+export MPIRUN_OPTS=${MPIRUN_OPTS---map-by core --bind-to core --report-bindings}
 export JOBNAME=${JOBNAME:-allstars}
-export EMAIL=${EMAIL-${USER}@student.dtu.dk}
+export EMAIL=${EMAIL-${USER:-$(whoami)}@student.dtu.dk}
 
 load_modules() {
     if command -v module >/dev/null 2>&1; then
@@ -133,14 +148,27 @@ mail_options() {  # mail_options <name of the .out file without .out>
     fi
 }
 
+save_settings() {  # every setting of this run, for the segments (they run without our environment)
+    local f="$OUT/settings.env" v
+    mkdir -p "$OUT"
+    {
+        echo "# AllStars.sh settings, written $(date) by the submission of a segment"
+        for v in NODES RANKS_PER_NODE CLUSTERS STEPS EVERY MERGE WALL RESERVE OUT QUEUE MEM MAX_SEGMENTS \
+                 CSV DATA EXTRA MPIRUN_OPTS JOBNAME EMAIL; do
+            printf 'export %s=%q\n' "$v" "${!v}"
+        done
+    } > "$f"
+}
+
 submit_segment() {
     mkdir -p "$OUT/logs"
+    save_settings
     local step
     step=$(latest_step); [ "$step" -lt 0 ] && step=0
     # The job name is the start email's headline: how far the run is when this segment starts
     bsub -J "${JOBNAME}_step${step}_of${STEPS}" -q "$QUEUE" -n "$P" -R "span[ptile=$RANKS_PER_NODE]" \
          -R "rusage[mem=$MEM]" -W "$WALL" $(mail_options "segment_%J") -e "$OUT/logs/segment_%J.err" \
-         "$SELF --segment"
+         "$SELF --segment $ROOT/$OUT/settings.env"
 }
 
 assemble() {
@@ -161,6 +189,13 @@ run_segment() {
     run_log="$OUT/logs/segment_${job}.log"
     say() { printf '%s\n' "$@" | tee -a "$summary"; }
 
+    if [ -n "${LSB_DJOB_NUMPROC:-}" ] && [ "$LSB_DJOB_NUMPROC" != "$P" ]; then
+        say "AllStars segment, job $job: NOT STARTED" \
+            "LSF gave this job $LSB_DJOB_NUMPROC slots, but the settings ask for $P ranks" \
+            "(NODES=$NODES x RANKS_PER_NODE=$RANKS_PER_NODE, from $OUT/settings.env)." \
+            "Nothing was run and no next segment was submitted. Fix the settings and run ./AllStars.sh again."
+        return 1
+    fi
     before=$(latest_step)
     wall=$(wall_seconds)
     limit=$((wall - RESERVE))
@@ -190,7 +225,7 @@ $(grep -E "^(Total:|Stars [0-9])" "$run_log")"
         next="No new segment was submitted (a crash would otherwise loop through the queue).
 Check $ROOT/$OUT/logs/segment_${job}.err and .log, fix the problem, then run ./AllStars.sh
 from the login node; it resumes from step $((after < 0 ? 0 : after)). Last lines of the error file:
-$(tail -12 "$OUT/logs/segment_${job}.err" 2>/dev/null)"
+$(tail -12 "$OUT/logs/segment_${job}.err" 2>/dev/null | tr -d '\000')"
         status=1
     else
         done_segments=$(ls "$OUT"/segments/segment_*.npz 2>/dev/null | wc -l)
@@ -238,6 +273,10 @@ start_chain() {
         python3 IO_Improvements/MakeAllClusters.py --clusters "$CLUSTERS" --csv "$CSV" || exit 1
     fi
     local step running n frames gb est_ms
+    if [ "$P" -gt "${SLOT_LIMIT:-96}" ] && [ "${FORCE:-0}" != 1 ]; then
+        echo "$P ranks is more than the ${SLOT_LIMIT:-96} slots hpcintro allows per user, so the job would"
+        echo "never start. Use NODES=$(( ${SLOT_LIMIT:-96} / RANKS_PER_NODE )) or fewer (FORCE=1 to submit anyway)."; exit 1
+    fi
     step=$(latest_step)
     if [ "$step" -ge "$STEPS" ]; then
         echo "Already done: newest snapshot is step $step. ./AllStars.sh --assemble builds the flow."; exit 0
