@@ -1,0 +1,949 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>As many time steps as possible in five minutes</title>
+<!--
+  HTML deck template (skill html-praesentation)
+  ============================================
+  One self-contained file: no network, no libraries. Copy it into the project, keep the engine,
+  replace the gallery slides with your own, then build:
+      python3 <skill>/scripts/inject_data.py deck.template.html deck.data.json deck.html
+  Layout of this file:
+    CSS  == 1 Theme tokens == … == 6 Reduced motion ==
+    HTML rail (data-sections), slides (one <section class="slide"> each), footer (data-prefix)
+    JS   == 1 Helpers == … == 7 Deck (EDIT) == … == 8 Engine (keep) ==
+  Numbers: charts read DATA in section 7; text binds with data-v="path.to.value" (+ data-fmt).
+-->
+<style>
+/* == 1 Theme tokens: light and dark are separate steps, not an automatic flip == */
+:root{
+  --page:#e9e9e7; --surface:#ffffff; --ink:#191919; --ink-2:#5c5c5c; --ink-3:#8a8a8a;
+  --grid:#e7e7e7; --axis:#c2c2c2; --border:rgba(11,11,11,0.10); --card:#f8f8f7;
+  --s1:#257de0; --s2:#f47230; --s3:#00b894; --s4:#f2a600;
+  --s1-wash:rgba(37,125,224,0.09); --s2-wash:rgba(244,114,48,0.12);
+  --code:#f2f2f0; --mark:rgba(242,166,0,0.32);
+  --good:#0aac23; --good-text:#006c10; --bad:#d6312b;
+  --shadow:0 1px 2px rgba(0,0,0,.06),0 14px 44px rgba(0,0,0,.10);
+}
+html[data-theme="dark"]{
+  --page:#050505; --surface:#191919; --ink:#efefef; --ink-2:#a6a6a6; --ink-3:#7d7d7d;
+  --grid:#303030; --axis:#474747; --border:rgba(255,255,255,0.10); --card:#202020;
+  --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#d28e05;
+  --s1-wash:rgba(51,140,237,0.17); --s2-wash:rgba(231,102,36,0.20);
+  --code:#242424; --mark:rgba(210,142,5,0.40);
+  --good:#0aac23; --good-text:#53c556; --bad:#f0605a;
+  --shadow:0 1px 2px rgba(0,0,0,.5),0 14px 44px rgba(0,0,0,.6);
+}
+
+/* == 2 Engine: stage, rail, slides, builds, footer, tooltip == */
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--page);color:var(--ink);overflow:hidden;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Helvetica Neue",Arial,sans-serif;
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+code,pre,.mono,kbd{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+#viewport{position:fixed;inset:0;display:grid;place-items:center}
+#stage{position:relative;width:1280px;height:720px;flex:none;background:var(--surface);box-shadow:var(--shadow);
+  border-radius:6px;overflow:hidden;transform-origin:center center}
+#rail{position:absolute;left:0;right:0;top:0;height:58px;border-bottom:1px solid var(--border)}
+#rail .track{position:absolute;left:70px;right:70px;top:20px;height:2px;background:var(--grid);border-radius:2px}
+#rail .fill{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--s1);border-radius:2px;transition:width .7s cubic-bezier(.2,.7,.2,1)}
+#rail .node{position:absolute;top:12px;transform:translateX(-50%);background:none;border:0;padding:0;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--ink-3);font:inherit}
+#rail .dot{width:18px;height:18px;border-radius:50%;background:var(--surface);border:2px solid var(--axis);transition:all .4s}
+#rail .lbl{font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;font-weight:650;white-space:nowrap}
+#rail .node.done .dot{background:var(--s1);border-color:var(--s1)}
+#rail .node.done .lbl{color:var(--ink-2)}
+#rail .node.cur .dot{border-color:var(--s1);box-shadow:0 0 0 5px var(--s1-wash)}
+#rail .node.cur .lbl{color:var(--ink)}
+#slides{position:absolute;left:0;right:0;top:58px;bottom:34px}
+.slide{position:absolute;inset:0;padding:22px 60px 0;opacity:0;visibility:hidden;transform:translateX(32px);
+  transition:opacity .45s ease,transform .45s ease,visibility 0s linear .45s}
+.slide.past{transform:translateX(-32px)}
+.slide.active{opacity:1;visibility:visible;transform:none;transition:opacity .45s ease,transform .45s ease,visibility 0s}
+/* builds: data-b="k" appears at step k; --i staggers siblings */
+[data-b]{opacity:0;transform:translateY(12px);transition:opacity .55s ease,transform .55s ease;transition-delay:calc(var(--i,0)*90ms)}
+[data-b].on{opacity:1;transform:none}
+tr[data-b],svg g[data-b]{transform:none}
+#foot{position:absolute;left:0;right:0;bottom:0;height:34px;border-top:1px solid var(--border);display:flex;align-items:center;
+  justify-content:space-between;gap:20px;padding:0 60px;font-size:11.5px;color:var(--ink-3)}
+#foot #src{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#foot .fr{display:flex;align-items:center;gap:14px;flex:none}
+#foot #pg{font-variant-numeric:tabular-nums}
+#ctl{display:flex;gap:4px;opacity:.55;transition:opacity .2s}
+#ctl:hover{opacity:1}
+#ctl button{font:600 11px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;padding:4px 7px;border-radius:5px;
+  border:1px solid var(--border);background:var(--card);color:var(--ink-2);cursor:pointer}
+#tip{position:fixed;left:0;top:0;z-index:10;pointer-events:none;opacity:0;transition:opacity .12s;max-width:480px;
+  background:var(--surface);color:var(--ink);border:1px solid var(--border);box-shadow:0 6px 24px rgba(0,0,0,.18);
+  border-radius:8px;padding:9px 11px;font-size:13px;line-height:1.45}
+#tip code{font-size:12px;background:var(--code);padding:1px 4px;border-radius:4px;display:inline-block;margin-top:3px;white-space:pre-wrap}
+#tip .tt2{color:var(--ink-2)}
+#nodata{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:20;background:var(--bad);color:#fff;
+  font:600 14px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;padding:8px 14px;border-radius:8px}
+.missing{color:var(--bad) !important;font-weight:700}
+
+/* == 3 Type and basic blocks == */
+.kicker{font-size:12.5px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--s1);margin-bottom:7px}
+h1{font-size:62px;line-height:1.02;letter-spacing:-.028em;margin:0 0 20px;font-weight:760}
+h2{font-size:29px;line-height:1.2;letter-spacing:-.012em;margin:0 0 16px;font-weight:700;max-width:1120px}
+.lead{font-size:21px;line-height:1.45;color:var(--ink-2);margin:0;max-width:900px}
+p{margin:0}
+.note{font-size:15px;line-height:1.45;color:var(--ink-2)}
+.note b{color:var(--ink)}
+.dim{color:var(--ink-3);font-weight:400}
+.cap{font-size:11px;letter-spacing:.11em;text-transform:uppercase;font-weight:700;color:var(--ink-3);margin-bottom:6px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px}
+.cols{display:grid;gap:30px}
+.tag{display:inline-block;font:650 11.5px/1 ui-monospace,"SF Mono",Menlo,monospace;padding:4px 6px;border-radius:5px;
+  background:var(--code);color:var(--ink);border:1px solid var(--border);margin-right:7px;vertical-align:1px}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:650;padding:3px 9px 3px 8px;border-radius:999px;white-space:nowrap}
+.pill::before{content:"";width:8px;height:8px;border-radius:50%}
+.pill.a{background:var(--s1-wash)} .pill.a::before{background:var(--s1)}
+.pill.b{background:var(--s2-wash)} .pill.b::before{background:var(--s2)}
+mark{background:var(--mark);color:inherit;border-radius:3px;padding:0 2px}
+.callout{margin-top:12px;border-left:3px solid var(--s1);padding:4px 0 4px 14px;font-size:16px;line-height:1.45;max-width:1080px}
+.rules{display:flex;flex-direction:column;gap:11px}
+.rule{font-size:15px;line-height:1.42;color:var(--ink-2);padding-left:14px;border-left:3px solid var(--grid)}
+.rule b{color:var(--ink)}
+.hyp{border:2px solid var(--s1);background:var(--s1-wash);border-radius:12px;padding:11px 16px;font-size:16.5px;line-height:1.42}
+.legend2{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12.5px;color:var(--ink-2);margin:2px 0 6px}
+.legend2 .sw{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.legend2 .sw.hollow{background:transparent;border:2px solid var(--ink-2)}
+
+/* == 4 SVG chart marks (used by forest, dumbbell, hbars, strip) == */
+svg{overflow:visible}
+svg text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Helvetica Neue",Arial,sans-serif;fill:var(--ink)}
+.gridline{stroke:var(--grid);stroke-width:1}
+.refline{stroke:var(--ink-3);stroke-width:1.5;stroke-dasharray:3 4}
+.axisline{stroke:var(--axis);stroke-width:1}
+.tick{font-size:11.5px;fill:var(--ink-3);font-variant-numeric:tabular-nums}
+.reflbl{font-size:11px;fill:var(--ink-3)}
+.ghead{font-size:10.5px;letter-spacing:.11em;text-transform:uppercase;font-weight:700;fill:var(--ink-3)}
+.rlabel{font-size:13.5px;fill:var(--ink)}
+.val{font-size:13px;fill:var(--ink-2);font-variant-numeric:tabular-nums}
+.slbl{font-size:12.5px;fill:var(--ink-2)}
+/* halo: text that crosses grid or reference lines stays readable */
+.ghead,.val,.reflbl,.halo{paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round}
+.hit{fill:transparent}
+.ci{fill:none;stroke-width:2.5;stroke-linecap:round}
+.pt{stroke:var(--surface);stroke-width:2}
+/* roles: c-main = what is tested, c-soft = other candidates, c-base = baselines, c-ref = reference only */
+.ci.c-main{stroke:var(--s1)} .pt.c-main{fill:var(--s1)}
+.ci.c-soft{stroke:var(--s1);stroke-opacity:.42} .pt.c-soft{fill:var(--s1);fill-opacity:.42}
+.ci.c-base{stroke:var(--ink-3)} .pt.c-base{fill:var(--ink-3)}
+.ci.c-ref{stroke:var(--s3)} .pt.c-ref{fill:var(--s3)}
+/* animation primitives: they run when an ancestor [data-b] gets .on */
+.draw{stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset .8s ease;transition-delay:calc(var(--i,0)*70ms + .3s)}
+.on .draw{stroke-dashoffset:0}
+.mv{transition:transform .95s cubic-bezier(.2,.7,.2,1);transition-delay:calc(var(--i,0)*70ms)}
+.fadein{opacity:0;transition:opacity .5s ease;transition-delay:calc(var(--i,0)*70ms + .55s)}
+.on .fadein{opacity:1}
+.bar{transform-box:fill-box;transform-origin:0 50%;transform:scaleX(0);transition:transform .9s cubic-bezier(.2,.7,.2,1);
+  transition-delay:calc(var(--i,0)*90ms + .1s)}
+.on .bar{transform:scaleX(1)}
+.dbA{fill:var(--s4);stroke:var(--surface);stroke-width:2}
+.dbB{fill:var(--surface);stroke:var(--ink-2);stroke-width:2}
+.dbl{fill:none;stroke:var(--axis);stroke-width:3;stroke-linecap:round}
+.sbar{fill:var(--s1)}
+.dotA{fill:var(--s1);stroke:var(--surface);stroke-width:1.5}
+.dotB{fill:var(--s2);stroke:var(--surface);stroke-width:1.5}
+.ringmark{fill:none;stroke:var(--ink);stroke-width:1.5}
+.sdot{transition:transform .8s cubic-bezier(.2,.7,.2,1);transition-delay:calc(var(--i,0)*6ms)}
+.band{fill:var(--card)}
+.rowlbl{font-size:13px;fill:var(--ink)}
+.rowsub{font-size:11.5px;fill:var(--ink-3)}
+
+/* == 5 Components == */
+/* 5.1 title slide: count-up chips, key hint */
+.slide.title{padding-top:64px}
+.title-meta{font-size:15.5px;color:var(--ink-2);margin-top:16px}
+.flow{display:flex;align-items:center;gap:12px;margin-top:56px}
+.flow .chip{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px 16px;min-width:132px}
+.flow .chip b{display:block;font-size:30px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.flow .chip span{font-size:13px;color:var(--ink-2)}
+.flow .chip.end{border-color:var(--s1);background:var(--s1-wash)}
+.flow .arr{color:var(--ink-3);font-size:20px}
+.hint{position:absolute;left:60px;bottom:22px;font-size:13px;color:var(--ink-3)}
+.hint kbd{font:600 11.5px/1 ui-monospace,Menlo,monospace;border:1px solid var(--border);border-bottom-width:2px;border-radius:4px;padding:2px 5px;background:var(--card);color:var(--ink-2)}
+/* 5.2 cards with status, lanes */
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:18px}
+.scard{padding:16px;display:flex;flex-direction:column;gap:10px;min-height:206px}
+.scard.hl{border-color:var(--s1);box-shadow:0 0 0 3px var(--s1-wash)}
+.scard .id{font-size:12px;font-weight:750;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2)}
+.scard p{font-size:16.5px;line-height:1.38}
+.scard .st{margin-top:auto;font-size:13px;color:var(--ink-2);display:flex;gap:8px;align-items:flex-start;line-height:1.35}
+.scard .st::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;margin-top:4px;background:var(--axis)}
+.scard.hl .st::before{background:var(--s1)}
+.lanes{margin-top:22px;display:flex;flex-direction:column;gap:8px}
+.lane{display:grid;grid-template-columns:150px 240px 1fr;align-items:center;gap:14px;font-size:15px}
+.lane .nm{font-weight:700}
+.lane .eng{display:flex;gap:8px}
+.lane .eng span{border:1px solid var(--border);border-radius:999px;padding:4px 11px;font-size:13.5px;background:var(--card)}
+.lane .eng span.done{background:var(--s1-wash);border-color:transparent}
+.lane .what{color:var(--ink-2)}
+/* 5.3 flow diagram: absolute boxes on a canvas, SVG arrows drawn per build */
+.canvas{position:relative;width:1160px;height:490px;margin-top:4px}
+.canvas svg.arrows{position:absolute;left:0;top:0;pointer-events:none}
+.box{position:absolute;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px 14px}
+.box h4{margin:0 0 7px;font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2)}
+.box p{font-size:14.5px;line-height:1.4}
+.box p + p{margin-top:6px}
+.box .small{font-size:13px;color:var(--ink-2)}
+.box.acc{border-color:var(--s1);box-shadow:0 0 0 3px var(--s1-wash)}
+.minisql{margin-top:10px;font:12.5px/1.4 ui-monospace,Menlo,monospace;background:var(--code);border-radius:6px;padding:6px 8px;border:1px solid var(--border)}
+.stack{position:relative;height:46px;margin:2px 0 10px}
+.stack span{position:absolute;left:0;top:0;width:100px;height:30px;border-radius:6px;background:var(--surface);border:1px solid var(--axis)}
+.stack span:nth-child(2){left:14px;top:7px} .stack span:nth-child(3){left:28px;top:14px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 10px}
+.chips span{font-size:13px;border:1px solid var(--border);border-radius:999px;padding:3px 10px;background:var(--surface)}
+.arrow{fill:none;stroke:var(--ink-3);stroke-width:2;stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset .7s ease .1s}
+.on .arrow{stroke-dashoffset:0}
+.head{fill:var(--ink-3);opacity:0;transition:opacity .25s ease .75s}
+.on .head{opacity:1}
+.terms{display:grid;grid-template-columns:1fr 1fr;gap:6px 22px;font-size:14px;line-height:1.38;color:var(--ink-2)}
+.terms b{color:var(--ink)}
+/* 5.4 worked example: code block, verdict lines, table with inline distance bars */
+.ex-top{display:grid;grid-template-columns:500px 1fr;gap:22px;margin-bottom:12px}
+pre.code{margin:0;font-size:14.5px;line-height:1.45;background:var(--code);border:1px solid var(--border);border-radius:8px;padding:10px 12px;white-space:pre-wrap}
+.sym{font-size:14px;line-height:1.42;display:flex;gap:10px;margin:3px 0 7px}
+.rel{font:650 12px/20px ui-monospace,Menlo,monospace;padding:0 7px;border-radius:5px;background:var(--code);border:1px solid var(--border);flex:none;height:22px}
+.sym code{font-size:12.5px}
+table.vt{width:100%;border-collapse:separate;border-spacing:0;font-size:13.5px}
+table.vt th{font-size:10.5px;letter-spacing:.11em;text-transform:uppercase;color:var(--ink-3);text-align:left;font-weight:700;padding:3px 8px 5px;border-bottom:1px solid var(--border)}
+table.vt td{padding:5px 8px;border-bottom:1px solid var(--border);vertical-align:middle;white-space:nowrap}
+table.vt td.ed{width:250px}
+table.vt td.sq{font:12px/1.3 ui-monospace,"SF Mono",Menlo,monospace;max-width:560px;overflow:hidden;text-overflow:ellipsis}
+table.vt td.sq.wrap{white-space:normal;line-height:1.55}
+table.vt td.sq .aside{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;color:var(--ink-3);font-size:12.5px;margin-left:8px}
+.dist{display:flex;align-items:center;gap:8px}
+.dist .tr{width:90px;height:8px;background:var(--grid);border-radius:4px;overflow:hidden}
+.dist .fb{height:100%;width:100%;background:var(--ink-2);border-radius:0 4px 4px 0;transform-origin:left;transform:scaleX(0);transition:transform .8s cubic-bezier(.2,.7,.2,1) .2s}
+.on .dist .fb{transform:scaleX(var(--v))}
+.dist .vv{font-variant-numeric:tabular-nums;font-size:13px;color:var(--ink-2);width:40px}
+/* 5.5 strip plot controls */
+.strip-ctl{display:flex;align-items:center;gap:14px;margin-bottom:6px}
+.lvl{display:flex;gap:6px}
+.lvl button{font:600 13px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;padding:8px 12px;border-radius:999px;border:1px solid var(--border);
+  background:var(--card);color:var(--ink-2);cursor:pointer;transition:all .2s}
+.lvl button.sel{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.lvl button .k{opacity:.55;font-weight:500;margin-left:4px}
+.readout{margin-left:auto;font-size:14px;color:var(--ink-2);text-align:right;white-space:nowrap}
+.readout b{font-size:28px;color:var(--ink);font-variant-numeric:tabular-nums;margin-left:6px}
+.legend{display:flex;gap:20px;align-items:center;font-size:13px;color:var(--ink-2)}
+.legend .sw{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.legend .rg{display:inline-block;width:15px;height:15px;border-radius:50%;border:1.5px solid var(--ink);margin-right:6px;vertical-align:-3px}
+/* 5.6 funnel: count, what, bar on one shared scale, sub line */
+.frows{display:flex;flex-direction:column;gap:22px;margin-top:10px}
+.frow{display:grid;grid-template-columns:150px 1fr;column-gap:22px;align-items:center}
+.frow .cnt{font-size:34px;font-weight:760;text-align:right;font-variant-numeric:tabular-nums;letter-spacing:-.02em;line-height:1}
+.frow .cnt small{font-size:17px;color:var(--ink-3);font-weight:600}
+.frow .what{font-size:16.5px;font-weight:650;margin-bottom:3px}
+.frow .sub{font-size:13.5px;color:var(--ink-2);line-height:1.38}
+.fbars{display:flex;gap:4px;margin:6px 0 4px;height:12px}
+.fb2{height:12px;width:2px;border-radius:0 4px 4px 0;transform-origin:left;transform:scaleX(0);transition:transform .9s cubic-bezier(.2,.7,.2,1) .15s}
+.on .fb2{transform:scaleX(1)}
+.fb2.g{background:var(--ink-3)} .fb2.b{background:var(--s1)} .fb2.a{background:var(--s4)}
+.isw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:0}
+.isw.a{background:var(--s4)} .isw.b{background:var(--s1)}
+.side{position:absolute;right:60px;top:110px;width:300px;font-size:15px;line-height:1.45;color:var(--ink-2);padding:14px 16px}
+.side b{color:var(--ink)}
+/* 5.7 result: verdict stamp, bottom line */
+.stamp[data-b]{position:absolute;right:66px;top:16px;transform:rotate(-5deg) scale(1.7);opacity:0;border:3px solid var(--good);color:var(--good-text);
+  font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:7px 14px;border-radius:10px;font-size:17px;background:var(--surface);
+  transition:transform .5s cubic-bezier(.2,1.5,.4,1),opacity .3s}
+.stamp[data-b].on{transform:rotate(-5deg) scale(1);opacity:1}
+.bottomline{margin-top:6px;font-size:14.5px;line-height:1.45;color:var(--ink-2)}
+.bottomline b{color:var(--ink)}
+.ent{display:flex;flex-direction:column;gap:7px;margin-top:10px;font-size:13.5px;line-height:1.4;color:var(--ink-2)}
+.ent b{color:var(--ink)}
+/* 5.8 findings cards */
+.finds{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:8px}
+.find{display:flex;gap:18px;padding:22px 24px;min-height:150px}
+.find .no{font-size:34px;font-weight:800;color:var(--s1);line-height:1;min-width:24px;font-variant-numeric:tabular-nums}
+.find p{font-size:18px;line-height:1.5;color:var(--ink-2)}
+.find p b{color:var(--ink)}
+.notshown{margin-top:24px;font-size:16px;line-height:1.45;color:var(--ink-2)}
+.notshown b{color:var(--ink)}
+/* 5.9 stat tiles, side list */
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{padding:12px 14px}
+.stat b{display:block;font-size:34px;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.1}
+.stat span{font-size:13px;color:var(--ink-2)}
+.nlist{display:flex;flex-direction:column;gap:10px}
+.nlist div{font-size:16px;line-height:1.45;color:var(--ink-2);padding-left:14px;border-left:3px solid var(--grid)}
+.nlist b{color:var(--ink)}
+/* 5.10 roadmap: any number of tiles in one row */
+.roadmap{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:7px;margin-top:4px}
+.ws{border-radius:9px;padding:10px 9px;font-size:13px;line-height:1.3;border:1px solid var(--border);background:var(--card);min-height:112px;display:flex;flex-direction:column;gap:3px}
+.ws .n{font-weight:800;font-size:15px}
+.ws.done{background:var(--s1-wash);border-color:transparent}
+.ws.prep{border:1.5px dashed var(--s1)}
+.ws .st{margin-top:auto;font-size:11px;color:var(--ink-2)}
+
+/* 5.11 additions for this deck */
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:10px}
+.ccard{padding:18px 20px;display:flex;flex-direction:column;gap:10px;min-height:300px}
+.ccard .big{font-size:38px;font-weight:760;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.05}
+.ccard .big small{font-size:15px;font-weight:600;color:var(--ink-2);letter-spacing:0}
+.ccard p{font-size:15.5px;line-height:1.45;color:var(--ink-2)} .ccard p b{color:var(--ink)}
+.scard code,.ccard code{font-size:.88em;background:none;padding:0}
+.flow .chip b span,.stat b span{font-size:inherit;color:inherit;font-weight:inherit}
+.cap .u{text-transform:none}
+.formula{font:italic 600 29px/1.3 "Times New Roman",Georgia,serif;margin:2px 0 10px;letter-spacing:.01em}
+.formula sub{font-size:16px}
+.stat b small{font-size:17px;color:var(--ink-2);font-weight:600}
+.stats .stat{padding:16px 16px}
+.markline{stroke:var(--s3);stroke-width:2.5;stroke-dasharray:6 4}
+table.vt td{font-variant-numeric:tabular-nums;font-size:14.5px;padding:8px 8px}
+#s-problem .nlist div{font-size:17.5px}
+#s-problem .rule{font-size:16.5px}
+.scard p{font-size:17px}
+
+/* == 6 Reduced motion: everything appears in its end state (also used by shoot.py) == */
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{transition-duration:0s !important;transition-delay:0s !important;animation:none !important}
+}
+</style>
+</head>
+<body>
+<div id="viewport"><div id="stage">
+
+<!-- Rail: one label per section, separated by |. Each slide points to a section with data-rail (0-based; -1 = none). -->
+<header id="rail" data-sections="Problem|Strategies|Scaling|Messages|Waiting|Cache|Result|Findings"><div class="track"><div class="fill"></div></div></header>
+
+<main id="slides">
+<!--
+  One <section class="slide"> per slide.
+    id         needed for NUMKEYS (digit keys) and handy for debugging
+    data-rail  section index in the rail (-1 for the title slide)
+    data-src   source line shown in the footer: say where the numbers come from
+  Builds: data-b="k" appears at step k (0 = together with the slide); style="--i:n" staggers siblings.
+  Animated chart parts (.mv .draw .fadein .bar .fb2, strip dots) only move inside an element with data-b.
+  Text numbers: <b data-v="path.in.DATA" data-fmt="int|f2|pct1|sgn3"></b>; class "num" makes them count up.
+-->
+
+<!-- 0 TITLE -->
+<section class="slide title" id="s-title" data-rail="-1" data-src="Report Sections 1–2 · star count from chapters/2.1-data-and-subsets/gaia_subset_selection.ipynb">
+  <div class="kicker" data-b="0">02616 Large-Scale Modelling · Project 2 · oral exam</div>
+  <h1 data-b="0">As many time steps as possible<br>in five minutes</h1>
+  <p class="lead" data-b="0" style="--i:1">A direct-summation N-body simulation of Gaia stars with mpi4py on the DTU HPC cluster: where a parallel time step loses its time, and what wins it back.</p>
+  <div class="flow">
+    <div class="chip" data-b="1" style="--i:0"><b class="num" data-v="title.stars"></b><span>Gaia DR3 stars with position and mass</span></div><span class="arr" data-b="1" style="--i:1">→</span>
+    <div class="chip" data-b="1" style="--i:2"><b>50 – 100,000</b><span>stars in our subsets</span></div><span class="arr" data-b="1" style="--i:3">→</span>
+    <div class="chip" data-b="1" style="--i:4"><b class="num" data-v="title.ranks"></b><span>MPI ranks on two nodes</span></div><span class="arr" data-b="1" style="--i:5">→</span>
+    <div class="chip end" data-b="1" style="--i:6"><b><span class="num" data-v="title.x"></span>×</b><span>the serial program's steps</span></div>
+  </div>
+  <div class="hint" data-b="0" style="--i:3"><kbd>→</kbd> or <kbd>Space</kbd> next step · <kbd>←</kbd> back · <kbd>T</kbd> light/dark · <kbd>F</kbd> full screen · hover charts for details</div>
+</section>
+
+<!-- 1 PROBLEM AND MODEL -->
+<section class="slide" id="s-problem" data-rail="0" data-src="Report Sections 1.2, 2.2 and 2.3 (model, equation 3)">
+  <div class="kicker">The problem</div>
+  <h2>Every step needs every position, so we expected communication to limit us</h2>
+  <div class="cols" style="grid-template-columns:480px 1fr;gap:44px;margin-top:10px">
+    <div class="nlist">
+      <div data-b="1" style="--i:0"><b>N² pairs per step.</b> Every star feels every other star (direct summation with softening), then velocity and position are updated (semi-implicit Euler).</div>
+      <div data-b="1" style="--i:1"><b>All positions, every step.</b> A rank owns N/P stars, but it needs all N positions before it can compute their forces.</div>
+      <div data-b="1" style="--i:2"><b>The goal.</b> As many time steps as possible in five minutes, on up to 48 ranks: two nodes with 24 cores each.</div>
+    </div>
+    <div>
+      <div data-b="2">
+        <div class="cap">Our model of one step</div>
+        <div class="hyp"><div class="formula">T<sub>step</sub> ≈ R α + B / β + N²/P · t<sub>pair</sub></div>
+          <div class="terms"><div><b>R α</b>: rounds one after the other × latency</div><div><b>B / β</b>: bytes received / bandwidth</div>
+            <div><b>N²/P · t<sub>pair</sub></b>: pairs per rank × time per pair</div><div>only the last term shrinks with more ranks</div></div></div>
+      </div>
+      <div class="rules" data-b="3" style="margin-top:18px">
+        <div class="rule"><b>Few stars:</b> communication decides the step.</div>
+        <div class="rule"><b>Ring</b> (R = P − 1) loses to <b>Allgather</b> (R = 1); the <b>2D grid</b> sends fewer bytes and should scale further.</div>
+        <div class="rule"><b>Overlap</b> should hide the ring's messages; <b>equal stars</b> per rank should mean equal time.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 2 STRATEGIES -->
+<section class="slide" id="s-strategies" data-rail="1" data-src="Report Section 2.3 and Figure 3 · validation: chapters/2.6-validation/out/validate_30082644.csv">
+  <div class="kicker">Communication strategies</div>
+  <h2>Three ways to bring every position to every rank, plus variants by node</h2>
+  <div class="grid4">
+    <div class="scard card" data-b="1" style="--i:0"><div class="id">Allgather · collective</div><p>Every rank sends its stars to all others with one <code>Allgatherv</code>.</p><div class="st">1 collective · 1 kernel call · holds N positions</div></div>
+    <div class="scard card" data-b="1" style="--i:1"><div class="id">Ring · point-to-point</div><p>Blocks travel around a periodic ring (<code>Create_cart</code>, <code>Isend/Irecv</code>); forces add up over the rounds.</p><div class="st">P − 1 messages · P kernel calls · holds ≈ 3N/P</div></div>
+    <div class="scard card" data-b="1" style="--i:2"><div class="id">2D grid · communicators</div><p>Splits the pairs, not the stars: <code>Allgatherv</code> in a column, <code>Allreduce</code> in a row.</p><div class="st">2 collectives · 1 kernel call · holds ≈ 2N/√P</div></div>
+    <div class="scard card" data-b="2"><div class="id">Hierarchical · by node</div><p>Two-level Allgather and a ring over nodes: communication inside a node is kept apart from between nodes.</p><div class="st">ring over nodes: k rounds instead of P (k nodes)</div></div>
+  </div>
+  <div class="callout" data-b="3"><b>Correct before fast.</b> <span data-v="valid.passed"></span> of <span data-v="valid.runs"></span> runs with 5, 100 and 1,000 stars on 1 to 24 ranks match the serial program. The largest relative difference is <b data-v="valid.max_rel" data-fmt="raw"></b>, from the order of the floating-point sums, far inside our tolerance of 10⁻⁹.</div>
+</section>
+
+<!-- 3 SCALING -->
+<section class="slide" id="s-scaling" data-rail="2" data-src="chapters/3.1.1-scaling/results.html (medians of 3 runs, one node) · isoeff/results.html (campaign v1)">
+  <div class="kicker">3.1.1 Strong and weak scaling</div>
+  <h2>More ranks help only when there are many stars</h2>
+  <div class="cols" style="grid-template-columns:560px 1fr;gap:40px;margin-top:6px">
+    <div data-b="1">
+      <div class="cap">Strong scaling: efficiency on 24 ranks of one node</div>
+      <div id="c-eff"></div>
+    </div>
+    <div data-b="2">
+      <div class="cap">Weak scaling: most stars that still reach 10,000 steps in five minutes</div>
+      <div class="stats">
+        <div class="stat card"><b class="num" data-v="scaling.weak1"></b><span>stars on 1 rank</span></div>
+        <div class="stat card"><b class="num" data-v="scaling.weak24"></b><span>stars on 24 ranks</span></div>
+        <div class="stat card"><b><span data-v="scaling.weak_ratio" data-fmt="f1"></span>×</b><span>as many stars, measured</span></div>
+        <div class="stat card"><b><span data-v="scaling.weak_expected" data-fmt="f1"></span>×</b><span>expected: √24, because the work grows with N²</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="callout" data-b="3" style="margin-top:26px"><b>Not just Amdahl's law.</b> At 50 stars the serial fraction from the Karp-Flatt metric grows from <span data-v="scaling.kf_first" data-fmt="pct0"></span> on 4 ranks to <span data-v="scaling.kf_last" data-fmt="pct0"></span> on 24. A fixed serial part would stay the same, so the ranks lose time together: by communicating and by waiting for each other.</div>
+</section>
+
+<!-- 4 LOST TIME -->
+<section class="slide" id="s-lost" data-rail="2" data-src="chapters/3.1.1-scaling/results.html, lost time P·T_P − T_1 on 24 ranks (Figure 6)">
+  <div class="kicker">3.1.3 Where the time goes</div>
+  <h2>At 50 stars, 24 ranks together lose more time than the serial program needs</h2>
+  <div class="cols" style="grid-template-columns:560px 1fr;gap:40px;margin-top:6px">
+    <div data-b="1">
+      <div class="cap">Time all 24 ranks lose together, in % of the serial run time</div>
+      <div id="c-lost"></div>
+    </div>
+    <div data-b="2">
+      <div class="cap">Split at 50 stars</div>
+      <div class="stats">
+        <div class="stat card"><b data-v="lost.n50.waiting" data-fmt="pct0"></b><span>waiting for other ranks</span></div>
+        <div class="stat card"><b data-v="lost.n50.communication" data-fmt="pct0"></b><span>communication</span></div>
+        <div class="stat card"><b data-v="lost.n50.compute" data-fmt="pct0"></b><span>extra computing</span></div>
+        <div class="stat card"><b data-v="lost.n5000" data-fmt="pct0"></b><span>lost in total at 5,000 stars</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="cols" data-b="3" style="grid-template-columns:1fr 1fr;gap:18px;margin-top:26px">
+    <div class="hyp"><b>Question 1.</b> Is it the messages that cost us time, and can we make them cheaper?</div>
+    <div class="hyp"><b>Question 2.</b> If it is not the messages, where does the time go?</div>
+  </div>
+</section>
+
+<!-- 5 MESSAGE COST -->
+<section class="slide" id="s-messages" data-rail="3" data-src="chapters/3.2.1-message-cost/out: ping-pong, mean of the medians of jobs 30040944/46 and 30045015/16 · report.txt">
+  <div class="kicker">3.2.1 What one message costs</div>
+  <h2>A message costs by its number, not by its size</h2>
+  <div class="cols" style="grid-template-columns:560px 1fr;gap:40px;margin-top:6px">
+    <div data-b="1">
+      <div class="cap">Ping-pong between two ranks, one way (<span class="u">µs</span>)</div>
+      <div class="legend2"><span><span class="sw" style="background:var(--s4)"></span>≈ 340 stars (8 KB)</span><span><span class="sw hollow"></span>≈ 2 stars (32–64 B)</span></div>
+      <div id="c-msg"></div>
+    </div>
+    <div data-b="2">
+      <div class="cap">Latency of a message of 2 stars</div>
+      <div class="stats">
+        <div class="stat card"><b><span data-v="msg.lat.same_socket" data-fmt="f1"></span> <small>µs</small></b><span>same socket</span></div>
+        <div class="stat card"><b><span data-v="msg.lat.other_socket" data-fmt="f1"></span> <small>µs</small></b><span>other socket</span></div>
+        <div class="stat card"><b><span data-v="msg.lat.other_node" data-fmt="f1"></span> <small>µs</small></b><span>other node (InfiniBand)</span></div>
+        <div class="stat card"><b><span data-v="msg.ratio_lo" data-fmt="f1"></span>–<span data-v="msg.ratio_hi" data-fmt="f1"></span>×</b><span>the time for <span data-v="msg.bytes_x"></span>× the bytes</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="callout" data-b="3" style="margin-top:24px">So a strategy costs about as many latencies as it has rounds. The ring at 50 stars on 24 ranks: 23 rounds × <span data-v="msg.lat.other_socket" data-fmt="f1"></span>&nbsp;µs ≈ <b data-v="msg.ring_pred" data-fmt="f0"></b>&nbsp;µs predicted, <b data-v="msg.comm_ring" data-fmt="f0"></b>&nbsp;µs measured (communication only). Allgather: <b data-v="msg.comm_ag" data-fmt="f0"></b>&nbsp;µs.</div>
+</section>
+
+<!-- 6 ROUNDS -->
+<section class="slide" id="s-rounds" data-rail="3" data-src="chapters/3.2.2-rounds/results.html, campaign C2 (medians of 3) · five-minute jobs 30470370, 30470371, 30470374">
+  <div class="kicker">3.2.2 Fewer rounds</div>
+  <h2>Every round has a fixed price, and most of it is the kernel call</h2>
+  <div class="cols" style="grid-template-columns:1fr 1fr;gap:40px;margin-top:6px">
+    <div>
+      <div data-b="1"><div class="cap">One time step, 50 stars on 24 ranks (<span class="u">µs</span>)</div><div id="c-step"></div></div>
+      <div class="ent" data-b="2">
+        <div><b>Kernel time per step:</b> Allgather <span data-v="rounds.ag_kernel" data-fmt="int"></span>&nbsp;µs in 1 call; ring <span data-v="rounds.ring_kernel_lo" data-fmt="int"></span>–<span data-v="rounds.ring_kernel_hi" data-fmt="int"></span>&nbsp;µs in 24 calls, about <span data-v="rounds.per_call" data-fmt="int"></span>&nbsp;µs each for a handful of pairs.</div>
+        <div><b>Communication in the ring:</b> at most <span data-v="rounds.ring_comm_hi" data-fmt="int"></span>&nbsp;µs. The model counted only the exchange, not the kernel call every round starts.</div>
+      </div>
+    </div>
+    <div>
+      <div data-b="3"><div class="cap">Steps in a five-minute job, 100 stars on 48 ranks</div><div id="c-five"></div></div>
+      <div class="ent" data-b="4">
+        <div><b>Ring over nodes:</b> 2 rounds instead of 48, so <span data-v="rounds.hier_ms" data-fmt="f3"></span> instead of <span data-v="rounds.ring_ms" data-fmt="f2"></span>&nbsp;ms per step: about <span data-v="rounds.hier_x" data-fmt="int"></span>× faster than the ring. Allgather, with one round, is still ahead.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 7 CHEAPER OR HIDDEN -->
+<section class="slide" id="s-cheaper" data-rail="3" data-src="allgather-node-balance (jobs 30455882, 30456617) · 3.2.3 data-types/results/summary.csv · 3.2.4-overlap/notes.md (job 30264751)">
+  <div class="kicker">3.2.3 – 3.2.4 Cheaper or hidden messages</div>
+  <h2>Cheaper or hidden messages do not shorten a step</h2>
+  <div class="grid3">
+    <div class="ccard card" data-b="1"><div class="id cap">A faster collective algorithm</div>
+      <div class="big"><span data-v="cheap.alg_x" data-fmt="f1"></span>× <small>faster on its own</small></div>
+      <p>Open MPI's ring algorithm for <code>Allgatherv</code>: <span data-v="cheap.alg_default" data-fmt="int"></span> → <span data-v="cheap.alg_ring" data-fmt="int"></span>&nbsp;µs (5,000 stars, 32 ranks on two nodes).</p>
+      <p>In the program the communication drops from <span data-v="cheap.comm_def" data-fmt="f2"></span> to <span data-v="cheap.comm_ring" data-fmt="f2"></span>&nbsp;ms, but the step stays at <b><span data-v="cheap.step_ring" data-fmt="f0"></span>&nbsp;ms</b>.</p></div>
+    <div class="ccard card" data-b="2"><div class="id cap">A derived datatype</div>
+      <div class="big">−<span data-v="cheap.dt_less" data-fmt="pct0"></span> … +<span data-v="cheap.dt_more" data-fmt="pct0"></span> <small>call time</small></div>
+      <p>The three coordinates of a star sent as one unit (<code>Create_contiguous</code>), 1,000 to 20,000 stars on 2 to 8 ranks; one outlier +<span data-v="cheap.dt_outlier" data-fmt="pct0"></span>.</p>
+      <p>The coordinates already lie next to each other in memory.</p></div>
+    <div class="ccard card" data-b="3"><div class="id cap">Overlap with Isend / Irecv</div>
+      <div class="big">≤ <span data-v="cheap.ov_max" data-fmt="pct2"></span> <small>of a step</small></div>
+      <p>At 5,000 stars or more. Inside a node nothing is hidden: the processor copies the data, and only during an MPI call.</p>
+      <p>Between two nodes about <span data-v="cheap.ov_2n" data-fmt="pct0"></span> is hidden, but only for messages of 64 KB or more; the ring's are 2–10 KB.</p></div>
+  </div>
+  <div class="callout" data-b="4"><b>Answer to question 1: not really the messages.</b> With few stars every round has a fixed price, much of it the kernel call, so fewer rounds help. With thousands of stars, cheaper or hidden messages change almost nothing.</div>
+</section>
+
+<!-- 8 WAITING AND BALANCING -->
+<section class="slide" id="s-waiting" data-rail="4" data-src="3.2.5 balance-runs: jobs 30541205 (left), 30504470, 30520791, 30541205 (right); each with the turbo node; median step after the first 30">
+  <div class="kicker">3.2.5 Waiting and load balancing</div>
+  <h2>Ranks wait longer than they send, and dynamic balancing removes most of it</h2>
+  <div class="cols" style="grid-template-columns:530px 1fr;gap:34px;margin-top:4px">
+    <div>
+      <div data-b="1">
+        <div class="cap">Force time per step, 19,200 stars, 48 ranks (<span class="u">ms</span>)</div>
+        <div class="legend2"><span><span class="sw" style="background:var(--s4)"></span>slowest rank</span><span><span class="sw hollow"></span>fastest rank</span></div>
+        <div id="c-fig8"></div>
+      </div>
+      <div class="ent" data-b="2">
+        <div><b>Why ranks differ:</b> one node has turbo and is about 11% faster; single cores are sometimes slow; placement matters.</div>
+        <div><b>Waiting for the slowest rank:</b> <span data-v="bal.fig8.wait_off_ms" data-fmt="int"></span>&nbsp;ms (<span data-v="bal.fig8.wait_off" data-fmt="pct1"></span> of a step) → <span data-v="bal.fig8.wait_dyn_ms" data-fmt="int"></span>&nbsp;ms (<span data-v="bal.fig8.wait_dyn" data-fmt="pct1"></span>) with dynamic balancing.</div>
+      </div>
+    </div>
+    <div data-b="3">
+      <div class="cap">Step time with dynamic balancing, compared with none</div>
+      <div class="legend2"><span><span class="sw" style="background:var(--s1)"></span>measured, one job each</span><span><span class="sw" style="background:var(--s3)"></span>predicted from the 11% faster node</span></div>
+      <div id="c-bal"></div>
+      <p class="note" style="margin-top:6px">Faster ranks get more stars; the check repeats every 10 steps. On two equally fast nodes the gain is within the noise.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 9 CACHE AND TILES -->
+<section class="slide" id="s-cache" data-rail="5" data-src="chapters/3.2.6-cache-and-tiles/out: k1_tiles.csv (Allgather, 5,000 stars) and k5_counters.csv (hardware counters)">
+  <div class="kicker">3.2.6 What slows the forces down</div>
+  <h2>On a full node, small tiles win: the cache, not the bandwidth</h2>
+  <div class="cols" style="grid-template-columns:560px 1fr;gap:40px;margin-top:6px">
+    <div data-b="1">
+      <div class="cap">Time per pair of stars, slowest rank, 5,000 stars (<span class="u">ns</span>)</div>
+      <div class="legend2"><span><span class="sw" style="background:var(--s4)"></span>24 ranks, full node</span><span><span class="sw hollow"></span>1 rank</span></div>
+      <div id="c-cache"></div>
+    </div>
+    <div data-b="2">
+      <div class="cap">Bytes per pair from main memory</div>
+      <div class="stats">
+        <div class="stat card"><b><span data-v="cache.ram1" data-fmt="f1"></span> <small>B</small></b><span>1 rank, 20 MB tiles</span></div>
+        <div class="stat card"><b><span data-v="cache.ram24" data-fmt="int"></span> <small>B</small></b><span>24 ranks, 20 MB tiles</span></div>
+        <div class="stat card"><b>≈ 0</b><span>24 ranks, 0.8 MB tiles</span></div>
+        <div class="stat card"><b data-v="cache.shorter" data-fmt="pct0"></b><span>shorter step: <span data-v="cache.step_big" data-fmt="f1"></span> → <span data-v="cache.step_small" data-fmt="f1"></span>&nbsp;ms</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="callout" data-b="3" style="margin-top:22px">12 ranks share one socket's 30 MB L3 cache, about 2.5 MB each: a 20 MB tile no longer fits, a 0.8 MB tile does. Spreading ranks to double the bandwidth hardly helped. The kernel itself is the limit: <span data-v="cache.instr_lo" data-fmt="int"></span>–<span data-v="cache.instr_hi" data-fmt="int"></span> instructions per pair for 20 operations, because NumPy works array by array.</div>
+</section>
+
+<!-- 10 RESULT -->
+<section class="slide" id="s-result" data-rail="6" data-src="chapters/3.3-steps-in-five-minutes/out/steps5.csv and report.txt · calculated from measured step times">
+  <div class="kicker">3.3 All together</div>
+  <h2>Together: <span data-v="result.x"></span> times as many steps as the serial program</h2>
+  <div class="cols" style="grid-template-columns:540px 1fr;gap:40px;margin-top:6px">
+    <div data-b="1">
+      <div class="cap">Time steps in five minutes, 5,000 stars</div>
+      <div id="c-ladder"></div>
+    </div>
+    <div data-b="2">
+      <div class="cap">Best combination on 48 ranks</div>
+      <table class="vt">
+        <thead><tr><th>Stars</th><th>Serial</th><th>Best combination</th><th>Steps</th><th>× serial</th></tr></thead>
+        <tbody>
+          <tr><td data-v="result.table.0.n" data-fmt="int"></td><td data-v="result.table.0.serial" data-fmt="int"></td><td data-v="result.table.0.best"></td><td data-v="result.table.0.steps" data-fmt="int"></td><td data-v="result.table.0.x"></td></tr>
+          <tr><td data-v="result.table.1.n" data-fmt="int"></td><td data-v="result.table.1.serial" data-fmt="int"></td><td data-v="result.table.1.best"></td><td data-v="result.table.1.steps" data-fmt="int"></td><td data-v="result.table.1.x"></td></tr>
+          <tr><td data-v="result.table.2.n" data-fmt="int"></td><td data-v="result.table.2.serial" data-fmt="f1"></td><td data-v="result.table.2.best"></td><td data-v="result.table.2.steps" data-fmt="int"></td><td data-v="result.table.2.x"></td></tr>
+          <tr><td data-v="result.table.3.n" data-fmt="int"></td><td data-v="result.table.3.serial"></td><td data-v="result.table.3.best"></td><td data-v="result.table.3.steps" data-fmt="int"></td><td data-v="result.table.3.x"></td></tr>
+        </tbody>
+      </table>
+      <div class="bottomline" style="margin-top:14px">Real five-minute jobs reach <b data-v="result.table.1.real" data-fmt="int"></b>, <b data-v="result.table.2.real" data-fmt="int"></b> and <b data-v="result.table.3.real" data-fmt="int"></b> steps. At 1,000 stars the 2D grid makes <span data-v="result.grid_vs_ag" data-fmt="pct0"></span> more steps than Allgather, but it cannot merge stars.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 11 FINDINGS -->
+<section class="slide" id="s-findings" data-rail="7" data-src="Report Section 4">
+  <div class="kicker">Conclusion</div>
+  <h2>What we found, and what we recommend</h2>
+  <div class="finds">
+    <div class="find card" data-b="1"><div class="no">1</div><p><b>With few stars, rounds cost the time, not bytes.</b> Every round has a fixed price, mostly the kernel call: at 50 stars a ring step takes <span data-v="rounds.step.2.v" data-fmt="int"></span>–<span data-v="rounds.step.3.v" data-fmt="int"></span>&nbsp;µs, an Allgather step <span data-v="rounds.step.0.v" data-fmt="int"></span>&nbsp;µs.</p></div>
+    <div class="find card" data-b="2"><div class="no">2</div><p><b>With thousands of stars, messages hardly matter.</b> A faster algorithm, a datatype or overlap leave the step as it is; overlap could save at most <span data-v="cheap.ov_max" data-fmt="pct2"></span>.</p></div>
+    <div class="find card" data-b="3"><div class="no">3</div><p><b>Ranks wait longer than they send.</b> Unequal nodes and slow cores make the others wait; dynamic balancing shortens a step by <span data-v="bal.best_pct"></span>–<span data-v="bal.worst_pct"></span>% when one node is faster.</p></div>
+    <div class="find card" data-b="4"><div class="no">4</div><p><b>The size of the pieces decides the kernel's speed.</b> Tiles that fit the cache make a step <span data-v="cache.shorter" data-fmt="pct0"></span> shorter on a full node; the ring's small blocks win only at 100,000 stars.</p></div>
+  </div>
+  <div class="notshown" data-b="5"><b>We recommend</b> Allgather with small tiles (1–3 MB), the same number of ranks on each node, and dynamic balancing when nodes differ. <b>Limits:</b> many single runs, at most two nodes. <b>Next:</b> a compiled kernel, so that communication matters again.</div>
+</section>
+
+</main>
+
+<footer id="foot" data-prefix="Source: "><span id="src"></span><span class="fr"><span id="pg"></span><span id="ctl"><button id="b-prev" title="Back (←)">←</button><button id="b-next" title="Next (→)">→</button><button id="b-theme" title="Light/dark (T)">◐</button><button id="b-full" title="Full screen (F)">⛶</button></span></span></footer>
+</div></div>
+<div id="tip" role="tooltip"></div>
+
+<script>
+const DATA = /*__DATA__*/null;
+(function(){
+'use strict';
+
+/* == 1 Helpers == */
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>Array.from(r.querySelectorAll(s));
+const NS='http://www.w3.org/2000/svg';
+function S(tag,attrs,parent){const e=document.createElementNS(NS,tag);if(attrs)for(const k in attrs){if(k==='text')e.textContent=attrs[k];else e.setAttribute(k,attrs[k]);}if(parent)parent.appendChild(e);return e;}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* == 2 Numbers: one formatter, DATA lookup, bindings == */
+const LOCALE=/^de/i.test(document.documentElement.lang||'')?'de-DE':'en-US';
+// spec: int | fN (N decimals) | pctN (x·100 with %) | sgnN (always signed, true minus) | raw | auto
+function fmt(v,spec){
+  spec=spec||'auto';
+  if(v===null||v===undefined||(typeof v==='number'&&Number.isNaN(v)))return '–';
+  if(spec==='raw'||typeof v!=='number')return String(v);
+  if(spec==='auto')spec=Number.isInteger(v)?'int':'f3';
+  const m=/^(int|f|pct|sgn)(\d*)$/.exec(spec);
+  if(!m)return String(v);
+  const d=m[2]===''?(m[1]==='f'||m[1]==='sgn'?3:0):+m[2];
+  const nf=(x,dd)=>x.toLocaleString(LOCALE,{minimumFractionDigits:dd,maximumFractionDigits:dd}).replace('-','−');
+  if(m[1]==='int')return nf(Math.round(v),0);
+  if(m[1]==='f')return nf(v,d);
+  if(m[1]==='pct')return nf(v*100,d)+(LOCALE==='de-DE'?' %':'%');
+  return (v<0?'−':'+')+nf(Math.abs(v),d);
+}
+// words used inside chart tooltips; they follow <html lang> like the numbers (add languages here)
+const UI=LOCALE==='de-DE'?{value:'Wert',interval:'95-%-Intervall',to:'bis',of:'von'}:{value:'value',interval:'95% interval',to:'to',of:'of'};
+function get(path){let cur=DATA;for(const p of String(path).split('.')){if(cur===null||cur===undefined)return undefined;cur=Array.isArray(cur)?cur[+p]:cur[p];}return cur;}
+function missing(el,path){el.classList.add('missing');el.textContent='⚠ '+path;console.error('DATA path missing: '+path);}
+function bindText(){
+  $$('[data-v]').forEach(el=>{
+    const v=get(el.dataset.v);
+    if(v===undefined){missing(el,el.dataset.v);return;}
+    const isNum=el.classList.contains('num')&&typeof v==='number';
+    if(isNum)el.dataset.to=v;
+    el.textContent=fmt(v,el.dataset.fmt||(isNum?'int':'auto'));
+  });
+}
+function sizeBars(){ // data-w: value, data-of: full-scale value, data-px: full width in px (default 560)
+  $$('[data-w]').forEach(el=>{
+    const v=get(el.dataset.w),of=el.dataset.of?get(el.dataset.of):1;
+    if(typeof v!=='number'){missing(el,el.dataset.w);return;}
+    if(typeof of!=='number'){missing(el,el.dataset.of);return;}
+    el.style.width=Math.max(2,v/of*(+el.dataset.px||560))+'px';
+  });
+}
+function distBars(){ // td.dd data-dist="path" [data-max="1"] [data-fmt="f2"]
+  $$('[data-dist]').forEach(td=>{
+    const v=get(td.dataset.dist);
+    if(typeof v!=='number'){missing(td,td.dataset.dist);return;}
+    const k=Math.max(0,Math.min(1,v/(+td.dataset.max||1)));
+    td.innerHTML=`<div class="dist"><div class="tr"><div class="fb" style="--v:${k}"></div></div><span class="vv">${fmt(v,td.dataset.fmt||'f2')}</span></div>`;
+  });
+}
+
+/* == 3 Tooltip: hover(el, html | () => html) == */
+const tip=$('#tip');
+function moveTip(ev){const p=14;let x=ev.clientX+p,y=ev.clientY+p;const r=tip.getBoundingClientRect();
+  if(x+r.width>innerWidth-8)x=ev.clientX-r.width-p;if(y+r.height>innerHeight-8)y=ev.clientY-r.height-p;
+  tip.style.left=x+'px';tip.style.top=y+'px';}
+function hover(el,html){el.addEventListener('mouseenter',e=>{tip.innerHTML=typeof html==='function'?html():html;tip.style.opacity=1;moveTip(e);});
+  el.addEventListener('mousemove',moveTip);el.addEventListener('mouseleave',()=>{tip.style.opacity=0;});}
+
+/* == 4 Theme and scaling: theme follows the OS, T toggles; the 1280×720 stage scales to the window == */
+const root=document.documentElement,stage=$('#stage');
+root.dataset.theme=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';
+function toggleTheme(){root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';}
+function toggleFull(){if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen().catch(()=>{});}
+function fit(){const s=Math.min(innerWidth/1280,innerHeight/720)*(document.fullscreenElement?1:0.97);stage.style.transform=`scale(${s})`;}
+addEventListener('resize',fit);document.addEventListener('fullscreenchange',fit);fit();
+
+/* == 5 Count-up (respects reduced motion, so screenshots show end values) == */
+const RM=matchMedia('(prefers-reduced-motion: reduce)');
+function countUp(el){
+  const to=+el.dataset.to,spec=el.dataset.fmt||'int',t0=performance.now(),dur=1000;
+  cancelAnimationFrame(el._raf);
+  if(RM.matches){el.textContent=fmt(to,spec);return;}
+  const step=t=>{const k=Math.min(1,(t-t0)/dur),e=1-Math.pow(1-k,3);el.textContent=fmt(to*e,spec);if(k<1)el._raf=requestAnimationFrame(step);};
+  el._raf=requestAnimationFrame(step);
+}
+
+/* == 6 Chart functions (generic; each draws into host and returns a small controller) == */
+function niceStep(range,target){target=target||5;if(!(range>0))return 1;const raw=range/target,p=Math.pow(10,Math.floor(Math.log10(raw))),f=raw/p;return (f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*p;}
+function niceMax(m){if(!(m>0))return 1;const st=niceStep(m);return Math.ceil(m/st-1e-9)*st;}
+function decimals(st){if(st>=1)return Number.isInteger(st)?0:1;return st.toFixed(10).replace(/0+$/,'').split('.')[1].length;}
+
+/* forest(host, o): estimates with 95% intervals; points move from the reference line to their value.
+   o.rows: [{header:'Group'} | {label, v, lo, hi, cls:'c-main'|'c-soft'|'c-base'|'c-ref', note?}]
+   o.domain:[a,b]  o.ticks:[…]  o.ref (reference value)  o.refLabel  o.what (tooltip noun)
+   o.valFmt(v)  o.tickFmt(t)  o.labelW=170  o.plotW=300  o.valW=60  o.rowH=28  o.aria */
+function forest(host,o){
+  const labelW=o.labelW||170,plotW=o.plotW||300,valW=o.valW||60,rowH=o.rowH||28,gh=22,top=4;
+  const vf=o.valFmt||(v=>fmt(v,'f3')),tf=o.tickFmt||(t=>fmt(t,'f1'));
+  let y=top;const items=[];
+  o.rows.forEach(r=>{if(r.header){items.push(Object.assign({},r,{y:y+15}));y+=gh;}else{items.push(Object.assign({},r,{y:y+rowH/2}));y+=rowH;}});
+  const H=y+26,W=labelW+plotW+valW;
+  const svg=S('svg',{width:W,height:H,viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':o.aria||''},host);
+  const x=v=>labelW+(v-o.domain[0])/(o.domain[1]-o.domain[0])*plotW;
+  o.ticks.forEach(t=>{S('line',{x1:x(t),x2:x(t),y1:top,y2:y,class:'gridline'},svg);
+    S('text',{x:x(t),y:y+17,'text-anchor':'middle',class:'tick',text:tf(t)},svg);});
+  S('line',{x1:x(o.ref),x2:x(o.ref),y1:top,y2:y,class:'refline'},svg);
+  if(o.refLabel)S('text',{x:x(o.ref)+5,y:y-4,class:'reflbl',text:o.refLabel},svg);
+  let i=0;
+  items.forEach(r=>{
+    if(r.header){S('text',{x:0,y:r.y,class:'ghead',text:r.header},svg);return;}
+    const g=S('g',{},svg);
+    S('text',{x:labelW-12,y:r.y+4.5,'text-anchor':'end',class:'rlabel',text:r.label},g);
+    S('path',{d:`M${x(r.lo)},${r.y}H${x(r.hi)}`,class:'ci draw '+r.cls,pathLength:1,style:`--i:${i}`},g);
+    const d=S('g',{class:'mv',style:`--i:${i}`},g);
+    d.dataset.t0=`translate(${x(o.ref)}px,${r.y}px)`;d.dataset.t1=`translate(${x(r.v)}px,${r.y}px)`;d.style.transform=d.dataset.t0;
+    S('circle',{r:6.5,class:'pt '+r.cls},d);
+    S('text',{x:Math.max(x(r.hi),x(r.v))+8,y:r.y+4.5,class:'val fadein',style:`--i:${i}`,text:vf(r.v)},g);
+    const hit=S('rect',{x:0,y:r.y-rowH/2,width:W,height:rowH,class:'hit'},g);
+    hover(hit,`<b>${esc(r.label)}</b><br>${esc(o.what||UI.value)} ${vf(r.v)} <span class="tt2">(${UI.interval} ${vf(r.lo)} ${UI.to} ${vf(r.hi)})</span>${r.note?'<br><span class="tt2">'+esc(r.note)+'</span>':''}`);
+    i++;
+  });
+  return {svg};
+}
+
+/* dumbbell(host, o): two values per row; filled dot = condition A, hollow dot = condition B; dots start at o.ref.
+   o.rows: [{label, a, b}]  o.domain  o.ticks  o.ref?  o.refLabel?  o.aName  o.bName  o.sepBefore:[row index …]
+   o.valFmt  o.tickFmt  o.labelW=140  o.plotW=350  o.rowH=40  o.aria */
+function dumbbell(host,o){
+  const labelW=o.labelW||140,plotW=o.plotW||350,rowH=o.rowH||40,top=6,W=labelW+plotW+50,H=top+o.rows.length*rowH+26;
+  const vf=o.valFmt||(v=>fmt(v,'f3')),tf=o.tickFmt||(t=>fmt(t,'f1'));
+  const svg=S('svg',{width:W,height:H,viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':o.aria||''},host);
+  const [d0,d1]=o.domain,x=v=>labelW+(v-d0)/(d1-d0)*plotW,yb=top+o.rows.length*rowH,start=o.ref!=null?o.ref:d0;
+  o.ticks.forEach(t=>{S('line',{x1:x(t),x2:x(t),y1:top,y2:yb,class:'gridline'},svg);S('text',{x:x(t),y:yb+17,'text-anchor':'middle',class:'tick',text:tf(t)},svg);});
+  if(o.ref!=null){S('line',{x1:x(o.ref),x2:x(o.ref),y1:top,y2:yb,class:'refline'},svg);if(o.refLabel)S('text',{x:x(o.ref)+5,y:yb-4,class:'reflbl',text:o.refLabel},svg);}
+  o.rows.forEach((r,i)=>{
+    const y=top+i*rowH+rowH/2,g=S('g',{},svg);
+    if((o.sepBefore||[]).includes(i))S('line',{x1:0,x2:W,y1:y-rowH/2,y2:y-rowH/2,class:'gridline'},svg);
+    S('text',{x:labelW-12,y:y+4.5,'text-anchor':'end',class:'rlabel',text:r.label},g);
+    S('path',{d:`M${x(Math.min(r.a,r.b))},${y}H${x(Math.max(r.a,r.b))}`,class:'dbl draw',pathLength:1,style:`--i:${i}`},g);
+    const ga=S('g',{class:'mv',style:`--i:${i}`},g);ga.dataset.t0=`translate(${x(start)}px,${y}px)`;ga.dataset.t1=`translate(${x(r.a)}px,${y}px)`;ga.style.transform=ga.dataset.t0;
+    S('circle',{r:7,class:'dbA'},ga);
+    const gb=S('g',{class:'mv',style:`--i:${i}`},g);gb.dataset.t0=`translate(${x(start)}px,${y}px)`;gb.dataset.t1=`translate(${x(r.b)}px,${y}px)`;gb.style.transform=gb.dataset.t0;
+    S('circle',{r:6,class:'dbB'},gb);
+    const hiA=r.a>=r.b;
+    S('text',{x:x(Math.max(r.a,r.b))+11,y:y+4.5,class:'val fadein',style:`--i:${i}`,text:vf(hiA?r.a:r.b)},g);
+    S('text',{x:x(Math.min(r.a,r.b))-11,y:y+4.5,'text-anchor':'end',class:'val fadein',style:`--i:${i}`,text:vf(hiA?r.b:r.a)},g);
+    const hit=S('rect',{x:0,y:y-rowH/2,width:W,height:rowH,class:'hit'},g);
+    hover(hit,`<b>${esc(r.label)}</b><br>${esc(o.aName||'A')}: ${vf(r.a)}<br>${esc(o.bName||'B')}: ${vf(r.b)}`);
+  });
+  return {svg};
+}
+
+/* hbars(host, o): one value per category as a horizontal bar, one hue; null in rows draws a separator.
+   o.rows: [{label, v, n?} | null]  o.max=1  o.fmt='pct1'  o.ticks  o.tickFmt  o.labelW=200  o.plotW=260  o.rowH=27  o.aria */
+function hbars(host,o){
+  const labelW=o.labelW||200,plotW=o.plotW||260,rowH=o.rowH||27,top=4,W=labelW+plotW+120,mx=o.max||1;
+  const vf=v=>fmt(v,o.fmt||'pct1'),tf=o.tickFmt||(t=>fmt(t,'pct0'));
+  const nSep=o.rows.filter(r=>!r).length,H=top+(o.rows.length-nSep)*rowH+nSep*14+24,yEnd=H-24;
+  const svg=S('svg',{width:W,height:H,viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':o.aria||''},host);
+  const x=v=>labelW+v/mx*plotW;
+  (o.ticks||[0,.25,.5,.75,1].map(t=>t*mx)).forEach(t=>{S('line',{x1:x(t),x2:x(t),y1:top,y2:yEnd,class:'gridline'},svg);S('text',{x:x(t),y:yEnd+17,'text-anchor':'middle',class:'tick',text:tf(t)},svg);});
+  let y=top,i=0;
+  o.rows.forEach(r=>{
+    if(!r){S('line',{x1:0,x2:W,y1:y+7,y2:y+7,class:'gridline'},svg);y+=14;return;}
+    const cy=y+rowH/2,g=S('g',{},svg),w=Math.max(1,r.v/mx*plotW),h=14,rr=4,x0=labelW,y0=cy-h/2;
+    S('text',{x:labelW-10,y:cy+4.5,'text-anchor':'end',class:'rlabel',text:r.label},g);
+    if(w>rr*2)S('path',{d:`M${x0},${y0}H${x0+w-rr}Q${x0+w},${y0} ${x0+w},${y0+rr}V${y0+h-rr}Q${x0+w},${y0+h} ${x0+w-rr},${y0+h}H${x0}Z`,class:'sbar bar',style:`--i:${i}`},g);
+    else S('rect',{x:x0,y:y0,width:w,height:h,class:'sbar bar',style:`--i:${i}`},g);
+    S('text',{x:x0+w+8,y:cy+4.5,class:'val fadein',style:`--i:${i}`,text:vf(r.v)+(r.n!=null?'  ('+fmt(r.n,'int')+')':'')},g);
+    const hit=S('rect',{x:0,y:y,width:W,height:rowH,class:'hit'},g);
+    hover(hit,`<b>${esc(r.label)}</b><br>${vf(r.v)}${r.n!=null?' '+UI.of+' '+fmt(r.n,'int'):''}`);
+    y+=rowH;i++;
+  });
+  return {svg};
+}
+
+/* strip(host, o): every item of one case on one axis (beeswarm per group); switch the level, dots move.
+   o.levels: [{k, label}]   o.groups: [{k, label, sub?, h?}]
+   o.items: [{id, group, out:'a'|'b', ring?, vals:{<level k>: number|null}, note?, code?}]   (note/code: plain text)
+   o.readout?: {<level k>: number}  o.readoutEl?  o.buttonsEl?  o.axisLabel  o.outNames={a:'kept',b:'lost'}  o.ringName
+   o.labelW=200  o.plotW=880  o.R=6.5  o.aria
+   returns {set(k), setIndex(i), place(show)}: place(false) parks the dots at the left edge (used by data-hook) */
+function strip(host,o){
+  const labelW=o.labelW||200,plotW=o.plotW||880,R=o.R||6.5,W=labelW+plotW+40,outNames=o.outNames||{a:'kept',b:'lost'};
+  let cur=o.levels[0].k,y=4;const rowY={};
+  const svg=S('svg',{width:W,height:10,role:'img','aria-label':o.aria||''},host);
+  o.groups.forEach(gr=>{
+    const n=o.items.filter(it=>it.group===gr.k).length,h=gr.h||64;
+    S('rect',{x:labelW,y:y,width:plotW,height:h,rx:6,class:'band'},svg);
+    S('text',{x:labelW-12,y:y+h/2+(gr.sub?-2:4),'text-anchor':'end',class:'rowlbl',text:`${gr.label} (${n})`},svg);
+    if(gr.sub)S('text',{x:labelW-12,y:y+h/2+14,'text-anchor':'end',class:'rowsub',text:gr.sub},svg);
+    rowY[gr.k]=[y,h];y+=h+8;
+  });
+  const axY=y+2,axis=S('g',{},svg),dots=S('g',{},svg);
+  svg.setAttribute('height',axY+30);svg.setAttribute('viewBox',`0 0 ${W} ${axY+30}`);
+  const lvl=k=>o.levels.find(l=>l.k===k)||{label:k};
+  o.items.forEach((it,i)=>{
+    const g=S('g',{class:'sdot',style:`--i:${i}`},dots),[ry,rh]=rowY[it.group],side=it.out==='b'?'b':'a';
+    if(it.ring)S('circle',{r:R+3,class:'ringmark'},g);
+    S('circle',{r:R,class:side==='b'?'dotB':'dotA'},g);
+    g.style.transform=`translate(${labelW}px,${ry+rh/2}px)`;
+    hover(g,()=>{const d=it.vals[cur];
+      return `<b>${esc(it.id)}</b>${it.note?' · '+esc(it.note):''} · <span class="pill ${side}">${esc(outNames[side])}</span>${it.ring?' · '+esc(o.ringName||'flagged'):''}`+
+        (it.code?`<br><code>${esc(it.code.length>220?it.code.slice(0,217)+'…':it.code)}</code>`:'')+
+        `<br><span class="tt2">${esc(lvl(cur).label)}:</span> ${d==null?'–':fmt(d,'f3')}`;});
+    it._g=g;
+  });
+  function place(show){
+    const vals=o.items.map(it=>it.vals[cur]).filter(d=>d!=null);
+    const mx=niceMax(Math.max(0,...vals)),st=niceStep(mx),dec=decimals(st),x=d=>labelW+d/mx*plotW;
+    while(axis.firstChild)axis.removeChild(axis.firstChild);
+    for(let t=0;t<=mx+1e-9;t+=st){S('line',{x1:x(t),x2:x(t),y1:axY-4,y2:axY,class:'axisline'},axis);
+      S('text',{x:x(t),y:axY+15,'text-anchor':'middle',class:'tick',text:fmt(t,'f'+dec)},axis);}
+    if(o.axisLabel)S('text',{x:labelW+plotW,y:axY+29,'text-anchor':'end',class:'tick',text:o.axisLabel},axis);
+    const placed={},order=o.items.map((_,i)=>i).sort((a,b)=>(o.items[a].vals[cur]??0)-(o.items[b].vals[cur]??0));
+    order.forEach(i=>{const it=o.items[i],px=x(it.vals[cur]??0),[ry,rh]=rowY[it.group],cy=ry+rh/2;
+      const list=placed[it.group]||(placed[it.group]=[]),lim=rh/2-R-2;let best=0;
+      for(let k=0;k<60;k++){const off=(k%2?1:-1)*Math.ceil(k/2)*(2*R+1);if(Math.abs(off)>lim)continue;
+        if(list.every(p=>Math.hypot(p[0]-px,p[1]-(cy+off))>=2*R+0.5)){best=off;break;}}
+      list.push([px,cy+best]);
+      it._g.style.transform=show?`translate(${px}px,${cy+best}px)`:`translate(${labelW}px,${cy}px)`;});
+    if(o.readoutEl){const r=o.readout&&o.readout[cur];o.readoutEl.textContent=r==null?'–':fmt(r,'f3');}
+    if(o.buttonsEl)$$('button',o.buttonsEl).forEach(b=>b.classList.toggle('sel',b.dataset.k===cur));
+  }
+  function set(k){cur=k;place(true);}
+  if(o.buttonsEl)o.levels.forEach((l,i)=>{const b=document.createElement('button');b.dataset.k=l.k;b.innerHTML=`${esc(l.label)}<span class="k">${i+1}</span>`;
+    b.addEventListener('click',()=>{set(l.k);b.blur();});o.buttonsEl.appendChild(b);});
+  place(false);
+  return {set,setIndex:i=>{if(o.levels[i])set(o.levels[i].k);},place};
+}
+
+/* == 7 Deck: build the charts from DATA — EDIT THIS PART for every deck ==
+   Labels and roles live here, numbers come from DATA (written by the project's data script).
+   HOOKS[name](on): called when an element with data-hook="name" turns on/off.
+   NUMKEYS[slideId](digit): digit keys 1–9 while that slide is shown. */
+const HOOKS={},NUMKEYS={};
+/* dots(host, o): one value per row as a dot on a line from the reference; values in a column on the right.
+   o.rows: [{header} | {label, v, tip}]  o.domain  o.ticks  o.ref  o.refLabel  o.mark? o.markLabel?  o.valFmt  o.tickFmt */
+function dots(host,o){
+  const labelW=o.labelW||170,plotW=o.plotW||300,valW=o.valW||70,rowH=o.rowH||30,gh=22,top=4;
+  let y=top;const items=[];
+  o.rows.forEach(r=>{if(r.header){items.push(Object.assign({},r,{y:y+15}));y+=gh;}else{items.push(Object.assign({},r,{y:y+rowH/2}));y+=rowH;}});
+  const H=y+44,W=labelW+plotW+valW;
+  const svg=S('svg',{width:W,height:H,viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':o.aria||''},host);
+  const x=v=>labelW+(v-o.domain[0])/(o.domain[1]-o.domain[0])*plotW;
+  o.ticks.forEach(t=>{S('line',{x1:x(t),x2:x(t),y1:top,y2:y,class:'gridline'},svg);S('text',{x:x(t),y:y+17,'text-anchor':'middle',class:'tick',text:o.tickFmt(t)},svg);});
+  S('line',{x1:x(o.ref),x2:x(o.ref),y1:top,y2:y,class:'refline'},svg);
+  if(o.refLabel)S('text',{x:x(o.ref),y:y+35,'text-anchor':'middle',class:'reflbl',text:o.refLabel},svg);
+  if(o.mark!=null){S('line',{x1:x(o.mark),x2:x(o.mark),y1:top,y2:y,class:'markline'},svg);
+    if(o.markLabel)S('text',{x:x(o.mark),y:y+35,'text-anchor':'middle',class:'reflbl',text:o.markLabel},svg);}
+  let i=0;
+  items.forEach(r=>{
+    if(r.header){S('text',{x:0,y:r.y,class:'ghead',text:r.header},svg);return;}
+    const g=S('g',{},svg);
+    S('text',{x:labelW-12,y:r.y+4.5,'text-anchor':'end',class:'rlabel',text:r.label},g);
+    S('path',{d:`M${x(o.ref)},${r.y}H${x(r.v)}`,class:'ci draw c-soft',pathLength:1,style:`--i:${i}`},g);
+    const d=S('g',{class:'mv',style:`--i:${i}`},g);
+    d.dataset.t0=`translate(${x(o.ref)}px,${r.y}px)`;d.dataset.t1=`translate(${x(r.v)}px,${r.y}px)`;d.style.transform=d.dataset.t0;
+    S('circle',{r:6.5,class:'pt c-main'},d);
+    S('text',{x:labelW+plotW+valW-4,y:r.y+4.5,'text-anchor':'end',class:'val fadein',style:`--i:${i}`,text:o.valFmt(r.v)},g);
+    const hit=S('rect',{x:0,y:r.y-rowH/2,width:W,height:rowH,class:'hit'},g);
+    hover(hit,`<b>${esc(r.label)}</b><br>${o.valFmt(r.v)}${r.tip?'<br><span class="tt2">'+esc(r.tip)+'</span>':''}`);
+    i++;
+  });
+  return {svg};
+}
+function buildDeck(){
+  const stars=n=>fmt(n,'int')+' stars', I=v=>fmt(v,'int');
+  // 3 strong scaling, 4 lost time
+  hbars($('#c-eff'),{aria:'Strong scaling efficiency on 24 ranks by number of stars',fmt:'pct0',max:1,ticks:[0,.25,.5,.75,1],
+    labelW:120,plotW:310,rowH:42,rows:DATA.scaling.eff.map(r=>({label:stars(r.n),v:r.v}))});
+  hbars($('#c-lost'),{aria:'Time 24 ranks lose together, percent of the serial run time',fmt:'pct0',max:1.75,ticks:[0,.5,1,1.5],
+    labelW:120,plotW:310,rowH:42,rows:DATA.lost.rows.map(r=>({label:stars(r.n),v:r.total}))});
+  // 5 message cost
+  dumbbell($('#c-msg'),{aria:'Ping-pong time of a small and an 8 KB message for three pairs of ranks',domain:[0,7],ticks:[0,1,2,3,4,5,6,7],
+    labelW:120,plotW:360,rowH:52,aName:'≈ 340 stars (8 KB)',bName:'≈ 2 stars (32–64 B)',valFmt:v=>fmt(v,'f1'),tickFmt:t=>fmt(t,'int'),
+    rows:DATA.msg.rows.map(r=>({label:r.label,a:r.big,b:r.small}))});
+  // 6 rounds
+  hbars($('#c-step'),{aria:'Time of one step at 50 stars on 24 ranks',fmt:'int',max:2600,ticks:[0,500,1000,1500,2000,2500],tickFmt:I,
+    labelW:130,plotW:270,rowH:36,rows:DATA.rounds.step});
+  hbars($('#c-five'),{aria:'Steps in a five-minute job with 100 stars on 48 ranks',fmt:'int',max:900000,ticks:[0,300000,600000,900000],
+    tickFmt:t=>t?fmt(t/1000,'int')+'k':'0',labelW:180,plotW:220,rowH:36,rows:DATA.rounds.five});
+  // 8 waiting and balancing
+  const F=DATA.bal.fig8;
+  dumbbell($('#c-fig8'),{aria:'Force time of the slowest and the fastest rank, without and with dynamic balancing',domain:[720,870],
+    ticks:[725,750,775,800,825,850],labelW:170,plotW:300,rowH:52,aName:'slowest rank',bName:'fastest rank',valFmt:I,tickFmt:I,
+    rows:[{label:'same number of stars',a:F.off_max,b:F.off_min},{label:'dynamic balancing',a:F.dyn_max,b:F.dyn_min}]});
+  const T=DATA.bal.tests,jobs=[...new Set(T.map(t=>t.job))];
+  const row=t=>({label:'job '+(jobs.indexOf(t.job)+1)+(t.slow?', slow core':''),v:t.v,
+    tip:`median step ${fmt(t.off,'f1')} → ${fmt(t.dyn,'f1')} ms · LSF job ${t.job}`});
+  dots($('#c-bal'),{aria:'Change of the step time with dynamic balancing in six tests',domain:[-0.16,0.01],ticks:[-0.15,-0.1,-0.05,0],
+    ref:0,refLabel:'no balancing',mark:DATA.bal.predicted,markLabel:'predicted',valFmt:v=>fmt(v,'pct1'),
+    tickFmt:t=>t===0?'0':fmt(t,'pct0'),labelW:150,plotW:330,valW:70,
+    rows:[{header:'19,200 stars'},...T.filter(t=>t.n===19200).map(row),{header:'9,600 stars'},...T.filter(t=>t.n===9600).map(row)]});
+  // 9 cache
+  dumbbell($('#c-cache'),{aria:'Time per pair on 24 ranks and on 1 rank for three tile sizes',domain:[80,130],ticks:[80,90,100,110,120,130],
+    labelW:180,plotW:310,rowH:52,aName:'24 ranks, full node',bName:'1 rank',valFmt:I,tickFmt:I,
+    rows:DATA.cache.rows.map(r=>({label:r.label,a:r.a,b:r.b}))});
+  // 10 result
+  hbars($('#c-ladder'),{aria:'Time steps in five minutes with 5,000 stars',fmt:'int',max:6000,ticks:[0,2000,4000,6000],tickFmt:I,
+    labelW:170,plotW:250,rowH:42,rows:DATA.result.ladder});
+}
+
+/* == 8 Engine: rail, builds, navigation, keys, hash — keep as is == */
+const slides=$$('.slide');
+const SECTIONS=($('#rail').dataset.sections||'').split('|').map(s=>s.trim()).filter(Boolean);
+const nodes=SECTIONS.map((t,i)=>{const b=document.createElement('button');b.className='node';
+  b.style.left=(SECTIONS.length>1?70+i*(1140/(SECTIONS.length-1)):640)+'px';
+  b.innerHTML=`<span class="dot"></span><span class="lbl">${esc(t)}</span>`;
+  b.addEventListener('click',()=>{const j=slides.findIndex(s=>+s.dataset.rail===i);if(j>=0)go(j,0);b.blur();});
+  $('#rail').appendChild(b);return b;});
+let cur=0,step=0;
+const maxStep=sl=>Math.max(0,...$$('[data-b]',sl).map(e=>+e.dataset.b));
+const own=(e,sel)=>$$(sel,e).filter(x=>x.closest('[data-b]')===e);   // parts that belong to this build, not to a nested one
+function onToggle(e,on){
+  own(e,'.mv').forEach(m=>{m.style.transform=on?m.dataset.t1:m.dataset.t0;});
+  const nums=(e.matches('.num[data-to]')?[e]:[]).concat(own(e,'.num[data-to]'));
+  nums.forEach(n=>{if(on)countUp(n);else{cancelAnimationFrame(n._raf);n.textContent=fmt(0,n.dataset.fmt||'int');}});
+  if(e.dataset.hook&&HOOKS[e.dataset.hook])HOOKS[e.dataset.hook](on);
+}
+function apply(sl,k){$$('[data-b]',sl).forEach(e=>{const on=+e.dataset.b<=k;if(e.classList.contains('on')!==on){e.classList.toggle('on',on);onToggle(e,on);}});}
+function chrome(){
+  const r=+slides[cur].dataset.rail;
+  nodes.forEach((n,i)=>{n.classList.toggle('cur',i===r);n.classList.toggle('done',i<r);});
+  $('#rail .fill').style.width=(r<0||SECTIONS.length<2?0:r/(SECTIONS.length-1)*100)+'%';
+  const src=slides[cur].dataset.src;$('#src').textContent=src?($('#foot').dataset.prefix||'')+src:'';
+  $('#pg').textContent=`${cur+1} / ${slides.length}`;
+  history.replaceState(null,'','#'+cur+(step?'.'+step:''));
+}
+function go(i,k){
+  i=Math.max(0,Math.min(slides.length-1,i));
+  if(i!==cur)apply(slides[cur],-1);
+  slides.forEach((s,j)=>{s.classList.toggle('active',j===i);s.classList.toggle('past',j<i);});
+  cur=i;step=Math.min(k,maxStep(slides[i]));
+  const target=step;requestAnimationFrame(()=>requestAnimationFrame(()=>{if(cur===i)apply(slides[i],target);}));
+  chrome();
+}
+function next(){if(step<maxStep(slides[cur])){step++;apply(slides[cur],step);chrome();}else if(cur<slides.length-1)go(cur+1,0);}
+function prev(){if(step>0){step--;apply(slides[cur],step);chrome();}else if(cur>0)go(cur-1,maxStep(slides[cur-1]));}
+document.addEventListener('keydown',e=>{
+  if(e.metaKey||e.ctrlKey||e.altKey)return;const k=e.key;
+  if(k==='ArrowRight'||k==='PageDown'||k===' '||k==='Enter'||k==='ArrowDown'){e.preventDefault();next();}
+  else if(k==='ArrowLeft'||k==='PageUp'||k==='Backspace'||k==='ArrowUp'){e.preventDefault();prev();}
+  else if(k==='Home')go(0,0);else if(k==='End')go(slides.length-1,99);
+  else if(k==='t'||k==='T')toggleTheme();else if(k==='f'||k==='F')toggleFull();
+  else if(k==='a'||k==='A'){step=maxStep(slides[cur]);apply(slides[cur],step);chrome();}
+  else if(/^[1-9]$/.test(k)&&NUMKEYS[slides[cur].id])NUMKEYS[slides[cur].id](+k);
+});
+$('#b-next').addEventListener('click',e=>{next();e.currentTarget.blur();});
+$('#b-prev').addEventListener('click',e=>{prev();e.currentTarget.blur();});
+$('#b-theme').addEventListener('click',e=>{toggleTheme();e.currentTarget.blur();});
+$('#b-full').addEventListener('click',e=>{toggleFull();e.currentTarget.blur();});
+
+if(DATA===null){document.body.insertAdjacentHTML('beforeend','<div id="nodata">No DATA injected: build this file with scripts/inject_data.py</div>');
+  console.error('deck error: no DATA injected');}
+else{bindText();sizeBars();distBars();
+  try{buildDeck();}catch(err){console.error('deck error: '+(err&&err.stack?err.stack:err));}}
+const outside=new Set();
+$$('.mv,.draw,.fadein,.bar,.fb2,.sdot,.arrow,.dist .fb').forEach(el=>{if(!el.closest('[data-b]')){const s=el.closest('.slide');outside.add(s&&s.id?s.id:'(no slide id)');}});
+outside.forEach(id=>console.error('deck error: animated parts outside a [data-b] build on slide '+id));
+const m=location.hash.match(/^#(\d+)(?:\.(\d+|all))?$/);
+const i0=m?+m[1]:0,k0=m&&m[2]?(m[2]==='all'?99:+m[2]):0;
+slides.forEach((s,j)=>s.classList.toggle('past',j<i0));
+go(i0,k0);
+})();
+</script>
+</body>
+</html>

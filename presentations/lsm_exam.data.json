@@ -1,0 +1,313 @@
+{
+ "title": {
+  "stars": 589993,
+  "ranks": 48,
+  "x": 44
+ },
+ "valid": {
+  "runs": 228,
+  "passed": 228,
+  "max_rel": "1.3 · 10⁻¹³"
+ },
+ "scaling": {
+  "eff": [
+   {
+    "n": 50,
+    "v": 0.3804
+   },
+   {
+    "n": 100,
+    "v": 0.5091
+   },
+   {
+    "n": 1000,
+    "v": 0.9125
+   },
+   {
+    "n": 5000,
+    "v": 0.9688
+   }
+  ],
+  "kf_first": 0.0324,
+  "kf_last": 0.0708,
+  "weak1": 300,
+  "weak24": 1697,
+  "weak_ratio": 5.7,
+  "weak_expected": 4.9
+ },
+ "lost": {
+  "rows": [
+   {
+    "n": 50,
+    "total": 1.629
+   },
+   {
+    "n": 100,
+    "total": 0.9643
+   },
+   {
+    "n": 1000,
+    "total": 0.0959
+   },
+   {
+    "n": 5000,
+    "total": 0.0322
+   }
+  ],
+  "n50": {
+   "compute": 0.2984,
+   "communication": 0.5983,
+   "waiting": 0.7485,
+   "total": 1.629
+  },
+  "n5000": 0.0322
+ },
+ "msg": {
+  "rows": [
+   {
+    "label": "same socket",
+    "small": 1.206,
+    "big": 3.17,
+    "ratio": 2.629
+   },
+   {
+    "label": "other socket",
+    "small": 1.788,
+    "big": 5.252,
+    "ratio": 2.938
+   },
+   {
+    "label": "other node",
+    "small": 2.771,
+    "big": 6.556,
+    "ratio": 2.366
+   }
+  ],
+  "lat": {
+   "same_socket": 1.2,
+   "other_socket": 1.8,
+   "other_node": 2.8
+  },
+  "comm_ag": 17.3,
+  "bytes_x": 171,
+  "ratio_lo": 2.4,
+  "ratio_hi": 2.9,
+  "comm_ring": 43.4,
+  "ring_pred": 41.4
+ },
+ "rounds": {
+  "step": [
+   {
+    "label": "Allgather",
+    "v": 163.3
+   },
+   {
+    "label": "2D grid",
+    "v": 166.4
+   },
+   {
+    "label": "Ring, blocking",
+    "v": 2289.0
+   },
+   {
+    "label": "Ring, overlap",
+    "v": 2544.6
+   }
+  ],
+  "ag_kernel": 82.0,
+  "ag_comm": 36.7,
+  "ring_kernel_lo": 1352.7,
+  "ring_kernel_hi": 1406.6,
+  "ring_comm_hi": 462.9,
+  "per_call": 57,
+  "five": [
+   {
+    "label": "Allgather · 1 round",
+    "v": 858690
+   },
+   {
+    "label": "ring over nodes · 2 rounds",
+    "v": 585411
+   },
+   {
+    "label": "ring · 48 rounds",
+    "v": 45877
+   },
+   {
+    "label": "serial (from step time)",
+    "v": 80000.0
+   }
+  ],
+  "hier_x": 13.6,
+  "hier_ms": 0.455,
+  "ring_ms": 6.17
+ },
+ "cheap": {
+  "alg_default": 380.2,
+  "alg_ring": 81.9,
+  "alg_x": 4.6,
+  "step_def": 94.1,
+  "step_ring": 93.7,
+  "comm_def": 0.924,
+  "comm_ring": 0.635,
+  "saved_ms": 0.288,
+  "dt_less": 0.0329,
+  "dt_more": 0.0414,
+  "dt_outlier": 0.2327,
+  "ov_max": 0.0057,
+  "ov_2n": 0.4
+ },
+ "bal": {
+  "tests": [
+   {
+    "job": "30504470",
+    "n": 19200,
+    "v": -0.143,
+    "slow": true,
+    "off": 957.8,
+    "dyn": 820.8
+   },
+   {
+    "job": "30504470",
+    "n": 9600,
+    "v": -0.0457,
+    "slow": false,
+    "off": 227.7,
+    "dyn": 217.3
+   },
+   {
+    "job": "30520791",
+    "n": 19200,
+    "v": -0.06,
+    "slow": false,
+    "off": 861.5,
+    "dyn": 809.8
+   },
+   {
+    "job": "30520791",
+    "n": 9600,
+    "v": -0.0384,
+    "slow": false,
+    "off": 224.1,
+    "dyn": 215.5
+   },
+   {
+    "job": "30541205",
+    "n": 19200,
+    "v": -0.0511,
+    "slow": false,
+    "off": 859.1,
+    "dyn": 815.2
+   },
+   {
+    "job": "30541205",
+    "n": 9600,
+    "v": -0.0331,
+    "slow": false,
+    "off": 223.9,
+    "dyn": 216.5
+   }
+  ],
+  "fig8": {
+   "off_min": 750.2,
+   "off_max": 858.1,
+   "dyn_min": 797.4,
+   "dyn_max": 813.2,
+   "wait_off_ms": 52.0,
+   "wait_off": 0.06,
+   "wait_dyn_ms": 15.7,
+   "wait_dyn": 0.019
+  },
+  "predicted": -0.0521,
+  "best": 0.0331,
+  "worst": 0.06,
+  "best_pct": 3,
+  "worst_pct": 6
+ },
+ "cache": {
+  "rows": [
+   {
+    "label": "20 MB tiles (automatic)",
+    "a": 124.4,
+    "b": 89.6,
+    "mb": 20.54
+   },
+   {
+    "label": "3.2 MB tiles",
+    "a": 104.7,
+    "b": 90.7,
+    "mb": 3.16
+   },
+   {
+    "label": "0.8 MB tiles",
+    "a": 97.0,
+    "b": 94.1,
+    "mb": 0.79
+   }
+  ],
+  "step_big": 133.5,
+  "step_small": 102.6,
+  "shorter": 0.2314,
+  "ram1": 2.5,
+  "ram24": 33,
+  "ram24s": -0.1,
+  "instr_lo": 412,
+  "instr_hi": 434
+ },
+ "result": {
+  "ladder": [
+   {
+    "label": "serial program",
+    "v": 119
+   },
+   {
+    "label": "24 ranks, one node",
+    "v": 2542
+   },
+   {
+    "label": "48 ranks, two nodes",
+    "v": 4221
+   },
+   {
+    "label": "48 ranks, small tiles",
+    "v": 5247
+   }
+  ],
+  "table": [
+   {
+    "n": 1000,
+    "serial": 2165,
+    "best": "2D grid, small tiles",
+    "steps": 95368,
+    "x": 44,
+    "real": null
+   },
+   {
+    "n": 5000,
+    "serial": 119,
+    "best": "Allgather, small tiles",
+    "steps": 5247,
+    "x": 44,
+    "real": 5244
+   },
+   {
+    "n": 20000,
+    "serial": 6.9,
+    "best": "2D grid, large tiles",
+    "steps": 323,
+    "x": 47,
+    "real": 322
+   },
+   {
+    "n": 100000,
+    "serial": null,
+    "best": "Ring, small tiles",
+    "steps": 14,
+    "x": null,
+    "real": 14
+   }
+  ],
+  "x": 44,
+  "grid_vs_ag": 0.1941
+ }
+}

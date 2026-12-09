@@ -1,0 +1,236 @@
+<section class="slide title" data-scene="title" data-block="0">
+  <p class="course">02616 Large-Scale Modelling · Project 2</p>
+  <h1>Gaia N-body<br>with MPI</h1>
+  <p class="sub">How many time steps fit in a five-minute job?</p>
+</section>
+
+<!-- 1 Problem and goal -->
+<section class="slide" data-scene="problem" data-block="1"><p class="k"><b>1</b>Problem and goal</p>
+  <h2>O(N²) gravity on real Gaia stars; the goal is the most time steps in a five-minute job</h2>
+  <div class="box" style="left:620px;top:182px;width:596px">
+    <div class="fact"><b>{{n_gaia|int}} <small>usable stars</small></b><span>of {{report.stars_total|int}} in Gaia DR3. A run takes the N stars nearest the median position.</span></div>
+    <div class="row">
+      <div class="fact"><b>{{scal.serial_5000|f2}} s</b><span>per step, serial, N = 5,000</span></div>
+      <div class="fact"><b>≈ {{report.all_hours}} h</b><span>per step for the whole catalogue</span></div>
+    </div>
+    <div data-b="1">
+      <hr class="rule">
+      <p class="note"><b>Physics</b> · kick–drift · softening 0.01 pc · Δt ≈ 9,800 yr · close pairs merge</p>
+      <p class="note"><b>Hardware</b> · DTU HPC · 2 × Xeon E5-2650 v4 per node (24 cores) · up to two nodes (48 ranks) · FDR InfiniBand</p>
+    </div>
+  </div>
+</section>
+
+<!-- 2 Design and correctness -->
+<section class="slide" data-scene="design" data-block="2"><p class="k"><b>2</b>Design and correctness</p>
+  <h2>The baseline is one Allgatherv per step; every version matches the serial program</h2>
+  <div class="box" data-b="1" style="left:780px;top:190px;width:436px">
+    <p class="lab">Built on top</p>
+    <ul class="plain two"><li>Ring with overlap</li><li>2D grid</li><li>Hierarchical ring over nodes <small>(MPI-3 shared memory)</small></li><li>Tiled kernel</li><li>Load balancing</li><li>Clusters on sub-communicators</li></ul>
+    <p class="lab">Correctness</p>
+    <div class="row">
+      <div class="fact sm"><b>{{valid.passed}} of {{valid.runs}}</b><span>runs agree with the serial program</span></div>
+      <div class="fact sm"><b>≤ {{valid.max_rel}}</b><span>largest relative difference</span></div>
+    </div>
+    <p class="note">The Allgatherv baseline is <b>bit-identical</b>.</p>
+    <p class="note">Physics checks passed: two-body orbit, Plummer sphere, energy and momentum.</p>
+  </div>
+</section>
+
+<!-- 3 What we expected -->
+<section class="slide" data-block="3"><p class="k"><b>3</b>What we expected</p>
+  <h2>We bet on communication as the limit</h2>
+  <div class="box" style="left:64px;top:190px;width:540px">
+    <p class="lab">Expected</p>
+    <ul class="check">
+      <li><i></i><b>Allgather hits a communication floor</b><span>so we prepared a ring, a 2D grid and a hierarchical scheme</span></li>
+      <li><i></i><b>Overlap hides the ring’s messages</b><span>non-blocking sends while the kernel computes</span></li>
+      <li><i></i><b>Fewer rounds per step are cheaper</b><span>2D grid, ring over nodes</span></li>
+      <li><i></i><b>Uneven load needs dynamic scheduling</b><span>re-split the stars while the run goes on</span></li>
+    </ul>
+  </div>
+  <div class="box" data-b="1" style="left:680px;top:190px;width:536px">
+    <p class="lab">Ruled out quickly</p>
+    <table class="t kv">
+      <tr><td>Memory</td><td><b>{{report.mem_x}}×</b> more stars fit in memory than the time budget allows</td></tr>
+      <tr><td>I/O</td><td>at most <b>{{report.io_pct}} %</b> of a 300 s run; MPI-IO snapshots are byte-identical to gathering on rank 0</td></tr>
+      <tr><td>Imbalance after merges</td><td>redistributing evenly after each merge is <b>{{merge.pct}} %</b> faster ({{merge.im|f2}} s against {{merge.re|f2}} s for 100 steps), at almost no cost</td></tr>
+    </table>
+  </div>
+</section>
+
+<!-- 4 Scaling -->
+<section class="slide" data-scene="scaling" data-block="4"><p class="k"><b>4</b>Scaling</p>
+  <h2>Large N scales almost perfectly; small N does not</h2>
+  <div class="box" data-b="1" style="left:880px;top:196px;width:336px">
+    <p class="lab">How many stars can we brute-force?</p>
+    <div class="fact"><b>{{scal.weak.0.1|int}} <i>→</i> {{scal.weak.6.1|int}} <small>stars</small></b><span>largest N that fits 10,000 steps in 300 s, on 1 and on 24 ranks. Marginal efficiency {{scal.marg.0}}–{{scal.marg.1}} % when N grows like √P.</span></div>
+  </div>
+  <div class="box" data-b="2" style="left:880px;top:420px;width:336px">
+    <p class="lab">Karp–Flatt at N = 50</p>
+    <div class="fact"><b>{{scal.kf.0|pct1}} <i>→</i> {{scal.kf.1|pct1}}</b><span>grows with P: a cost of cooperating, not a fixed serial part. Small N: communication and fixed cost per call. Large N: waiting.</span></div>
+  </div>
+</section>
+
+<!-- 5 Waiting and load balancing -->
+<section class="slide" data-scene="waiting" data-block="5"><p class="k"><b>5</b>Waiting and load balancing</p>
+  <h2>At large N, waiting costs more than sending; balancing by measured speed removes most of it</h2>
+  <div class="box" style="left:740px;top:190px;width:476px">
+    <div class="row">
+      <div class="fact"><b>≈ {{wait.prof.comm_ms|int}} ms <small>sending</small></b><span>of an ≈ {{report.step_ms_about}} ms step</span></div>
+      <div class="fact"><b>{{wait.wait|f1}} ms <small>waiting</small></b><span>{{wait.pct|f1}} % of the step: {{wait.sys|f1}} ms systematic, {{wait.jit|f1}} ms jitter</span></div>
+    </div>
+    <p class="note"><b>Cause:</b> one node has Turbo Boost and is {{wait.turbo_pct}} % faster. Once, a single slow core paced a whole run.</p>
+    <p class="cap">Measured with per-rank, per-step traces (--trace), cProfile and mpiP.</p>
+  </div>
+  <div class="box" data-b="1" style="left:740px;top:432px;width:476px">
+    <hr class="rule">
+    <div class="fact"><b>{{wait.gain|pct1}} <small>step time, balanced</small></b><span>predicted {{wait.pred|apct1}}. Dynamic balancing was faster in {{report.bal_faster}} of {{report.bal_cases}} cases, {{report.bal_mean_pct|f1}} % on average.</span></div>
+    <p class="note"><b>Placement:</b> whole nodes, equal halves. 24 + 8 is {{wait.place.0.v|pct1}} slower at N = 5,000; from 22 + 10 on within {{report.place_rest_pct}} %.</p>
+  </div>
+</section>
+
+<!-- 6 Beyond direct summation: clusters -->
+<section class="slide" data-scene="clusters" data-block="6"><p class="k"><b>6</b>Beyond direct summation: clusters</p>
+  <h2>Clusters with a monopole far field cut the N² work</h2>
+  <div class="box" style="left:700px;top:196px;width:516px">
+    <div class="fact"><b>{{report.v1_ms}} <i>→</i> {{report.cluster_ms}} ms <small>per step</small></b><span>2 clusters of 1,000 stars on 8 ranks. Comm.Split gives each cluster its own communicator; each cluster is bit-identical to a serial run on its own stars.</span></div>
+    <div data-b="1">
+      <hr class="rule">
+      <div class="fact"><b>{{report.nomono_err}} <i>→</i> {{report.mono_err}}</b><span>median force error without and with the monopole far field, for {{report.mono_extra_pct}} % extra time</span></div>
+      <p class="note"><b>One cluster per node:</b> nearly embarrassingly parallel. Positions are exchanged only inside a cluster, plus one small world Allreduce per step.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 7 Communication -->
+<section class="slide" data-scene="latency" data-block="7"><p class="k"><b>7</b>Communication</p>
+  <h2>Messages are latency-bound: the size hardly matters, and the cost model held</h2>
+  <div class="box" data-b="1" style="left:760px;top:196px;width:456px">
+    <div class="fact"><b>{{report.msg_big.time_x}} <small>the time</small></b><span>for {{report.msg_big.bytes_x}}× the bytes: starting a message costs, not its length</span></div>
+  </div>
+  <div class="box" data-b="2" style="left:760px;top:372px;width:456px">
+    <p class="lab">The model held</p>
+    <div class="row">
+      <div class="fact"><b>{{msg.ring_pred|int}} µs <small>predicted</small></b><span>one ring exchange on 24 ranks: 23 × {{msg.lat.1|f1}} µs</span></div>
+      <div class="fact"><b>{{msg.comm_ring|int}} µs <small>measured</small></b></div>
+    </div>
+  </div>
+</section>
+
+<section class="slide" data-scene="schemes" data-block="7"><p class="k"><b>7</b>Communication</p>
+  <h2>Every round costs a kernel call: fewer rounds win, and one Allgatherv per step was never beaten by more than the noise</h2>
+  <p class="box note" data-b="1" style="left:816px;top:466px;width:400px;text-align:right">At large N all schemes are within noise.</p>
+  <div class="box" data-b="1" style="left:64px;top:516px;width:1152px"><p class="lab">Measured · time of one step compared with Allgather · 50–100 stars, 48 ranks</p></div>
+  <div class="box" data-b="1" style="left:64px;top:542px;width:272px"><div class="fact sm"><b>1×</b><span>the reference: {{rounds.five.0.v|int}} steps in five minutes</span></div></div>
+  <div class="box" data-b="1" style="left:368px;top:542px;width:272px"><div class="fact sm"><b>{{rounds.grid_rel|f1}}×</b><span>within noise; fewer bytes per message did not help</span></div></div>
+  <div class="box" data-b="1" style="left:672px;top:542px;width:272px"><div class="fact sm"><b>{{report.hier_rel}}</b><span>{{rounds.hier_x|int}}× faster than the ring, still one round too many</span></div></div>
+  <div class="box" data-b="1" style="left:976px;top:542px;width:240px"><div class="fact sm"><b>{{report.ring_slower}}</b><span>one kernel call per round instead of one per step</span></div></div>
+</section>
+
+<section class="slide" data-block="7"><p class="k"><b>7</b>Communication</p>
+  <h2>Cheaper messages gave no gain; our own Python wrapper cost as much as MPI</h2>
+  <div class="box" style="left:64px;top:196px;width:600px">
+    <p class="lab">Tried, no gain</p>
+    <table class="t kv">
+      <tr><td>Overlap in the ring</td><td><b>0 %</b> hidden on one node; at most <b>{{cheap.ov_max|pct2}}</b> of a step</td></tr>
+      <tr><td>A faster Allgatherv algorithm</td><td><b>{{cheap.saved_ms|f1}} ms</b> of a {{report.alg_step_ms}} ms step</td></tr>
+      <tr><td>A derived datatype</td><td>within <b>±{{cheap.dt_more|pct0}}</b></td></tr>
+    </table>
+  </div>
+  <div class="box" data-b="1" style="left:740px;top:196px;width:476px">
+    <p class="lab">The surprise</p>
+    <div class="fact"><b>{{report.lean_from_ms}} <i>→</i> {{report.lean_to_ms}} ms <small>per step</small></b><span>the lean step at N = 100, {{report.lean_x}}× faster: our own wrapper cost as much as the MPI call</span></div>
+  </div>
+  <div class="box" data-b="2" style="left:740px;top:392px;width:476px">
+    <hr class="rule">
+    <div class="fact"><b>{{report.comm_share}}</b><span>of a step is communication at large N</span></div>
+    <p class="note">At N = 5,000 the flat ring even beat Allgather by {{report.ring_5000.faster_pct}} %: its {{report.ring_5000.piece_mb}} MB pieces fit the cache, Allgather used 20 MB tiles. With small tiles Allgather wins again.</p>
+  </div>
+</section>
+
+<!-- 8 The surprise: the cache -->
+<section class="slide" data-scene="tiling" data-block="8"><p class="k"><b>8</b>The surprise: the cache</p>
+  <h2>The puzzle: the tiled kernel loses a quarter of its gain on a full node</h2>
+  <div class="box" data-b="1" style="left:780px;top:226px;width:436px">
+    <div class="fact"><b>{{report.tiled_x}}× <small>faster on 1 rank</small></b><span>tiled kernel against the row loop</span></div>
+    <div class="fact"><b>{{report.tiled_keep_pct}} % <small>of that on 24 ranks</small></b><span>time per pair: 90 ns on 1 rank, 124 ns on 24</span></div>
+    <p class="note">Messages are only {{report.tiled_msg_pct}} % of the time, so it is not communication.</p>
+  </div>
+</section>
+
+<section class="slide" data-scene="cache" data-block="8"><p class="k"><b>8</b>The surprise: the cache</p>
+  <h2>On a full node, twelve ranks share one cache: a tile must fit a core’s share</h2>
+  <div class="box" style="left:64px;top:596px;width:470px"><p class="note">Only <b>{{report.gb_per_s}} GB/s</b> per rank come from RAM: the limit is the cache, not the memory bandwidth.</p></div>
+  <div class="box" data-b="1" style="left:586px;top:596px;width:630px"><p class="lead">Rule: tile ≤ {{report.l3_mb}} MB / {{report.cores_per_socket}} cores = {{report.share_mb}} MB. We use ≈ 1 MB tiles.</p></div>
+</section>
+
+<section class="slide" data-scene="pieces" data-block="8"><p class="k"><b>8</b>The surprise: the cache</p>
+  <h2>Schemes differ through the size of their pieces: where only the ring’s fit the cache, the ring wins</h2>
+</section>
+
+<section class="slide" data-scene="effect" data-block="8"><p class="k"><b>8</b>The surprise: the cache</p>
+  <h2>Small tiles: {{cache.more_steps|pct0}} more steps in five minutes; the kernel still runs at {{report.peak_pct}} % of peak</h2>
+  <div class="box" style="left:760px;top:196px;width:456px">
+    <p class="note"><b>Why 2-row tiles:</b> they are ≈ 0.8 MB at N = 5,000.</p>
+  </div>
+  <div class="box" data-b="1" style="left:760px;top:392px;width:456px">
+    <p class="lab">Against peak</p>
+    <div class="fact"><b>≈ {{report.gflops}} GFLOP/s <small>per core</small></b><span>{{report.peak_pct}} % of the {{report.peak_gflops}} GFLOP/s peak. NumPy temporaries ({{report.tmp_bytes}} bytes per pair) and the interpreter set the limit; Numba is untried.</span></div>
+  </div>
+</section>
+
+<!-- 9 Result and conclusion -->
+<section class="slide" data-scene="result" data-block="9"><p class="k"><b>9</b>Result and conclusion</p>
+  <h2>{{result.table.0.x}}–{{result.table.2.x}}× the serial program on 48 ranks; no single scheme wins</h2>
+  <div class="box" style="left:64px;top:190px;width:744px">
+    <table class="t">
+      <tr><th>Stars</th><th class="r">Serial steps</th><th>Best on 48 ranks</th><th class="r">Steps in 5 min</th><th class="r">Step time</th><th class="r">Speed-up</th></tr>
+      <tr><td><b>{{result.table.0.n|int}}</b></td><td class="r">{{result.table.0.serial|int}}</td><td>{{result.table.0.best}}</td><td class="r"><b>{{result.table.0.steps|int}}</b></td><td class="r">{{result.best_ms.1000|dur}}</td><td class="r"><b>{{result.table.0.x}}×</b></td></tr>
+      <tr><td><b>{{result.table.1.n|int}}</b></td><td class="r">{{result.table.1.serial|int}}</td><td>{{result.table.1.best}}</td><td class="r"><b>{{result.table.1.steps|int}}</b></td><td class="r">{{result.best_ms.5000|dur}}</td><td class="r"><b>{{result.table.1.x}}×</b></td></tr>
+      <tr><td><b>{{result.table.2.n|int}}</b></td><td class="r">{{result.table.2.serial|f1}}</td><td>{{result.table.2.best}}</td><td class="r"><b>{{result.table.2.steps|int}}</b></td><td class="r">{{result.best_ms.20000|dur}}</td><td class="r"><b>{{result.table.2.x}}×</b></td></tr>
+      <tr><td><b>{{result.table.3.n|int}}</b></td><td class="r">–</td><td>{{result.table.3.best}}</td><td class="r"><b>{{result.table.3.steps|int}}</b></td><td class="r">{{result.best_ms.100000|dur}}</td><td class="r">–</td></tr>
+    </table>
+    <p class="note" style="margin-top:26px">At most <b>about {{result.max100|k3}} steps</b> in five minutes: 100 stars, Allgather, 48 ranks.</p>
+  </div>
+</section>
+
+<section class="slide" data-block="9"><p class="k"><b>9</b>Result and conclusion</p>
+  <h2>Communication was not the limit; the kernel, the cache and waiting were</h2>
+  <div class="box" style="left:64px;top:182px;width:590px">
+    <ol class="take">
+      <li>Communication was not the limit; the force kernel is.</li>
+      <li>On a full node, the cache decides how fast the kernel runs.</li>
+      <li>At large N, waiting costs more than sending; balancing by measured speed removes most of it.</li>
+    </ol>
+  </div>
+  <div class="box" data-b="1" style="left:730px;top:182px;width:486px">
+    <p class="lab">What we expected</p>
+    <ul class="check tight">
+      <li><i class="h">~</i><b>Communication floor</b><span>small N only</span></li>
+      <li><i class="n">×</i><b>Overlap in the ring</b><span>did not hold</span></li>
+      <li><i class="y">✓</i><b>Fewer rounds</b><span>held</span></li>
+      <li><i class="y">✓</i><b>Dynamic balancing</b><span>held</span></li>
+      <li><i class="x">!</i><b>The cache</b><span>not expected</span></li>
+    </ul>
+    <p class="cap">Found on the way: one faster node (Turbo Boost, {{wait.turbo_pct}} %) and single slow cores.</p>
+  </div>
+  <div class="box" data-b="2" style="left:64px;top:520px;width:1152px">
+    <hr class="rule">
+    <p class="note"><b>Full run:</b> {{full_txt}}</p>
+    <p class="note"><b>Next:</b> a compiled kernel (Numba), tile-shape tuning, physics runs longer than 10 Myr.</p>
+  </div>
+</section>
+
+<section class="slide backup" data-block="0"><p class="k">Backup</p><h2>Questions we expect</h2>
+  <div class="qa">
+    <div><h3>Why keep Allgatherv instead of the ring?</h3><p><b>One round per step.</b> The ring pays a message and a kernel call per round. Memory, the ring’s selling point, was never a limit.</p></div>
+    <div><h3>Why is efficiency above 100 % at P = 1?</h3><p>At small N the parallel program on one rank is <b>slightly faster</b> than the serial program.</p></div>
+    <div><h3>Why does overlap hide nothing on one node?</h3><p>In shared memory <b>the CPU makes the copy</b>, and only inside an MPI call. Across nodes about {{cheap.ov_2n|pct0}} is hidden, but only from 64 KB; our messages are 2–10 KB.</p></div>
+    <div><h3>What limits the kernel?</h3><p>Not flops ({{report.peak_pct}} % of peak), not RAM bandwidth ({{report.gb_per_s}} GB/s per rank): <b>NumPy temporaries and the interpreter</b>, plus the cache once a tile is too big.</p></div>
+    <div><h3>Why avoid 32 ranks?</h3><p>A completely full node (24 + 8) costs <b>{{wait.place.0.v|pct1}}</b>. The cause is not proven; possibly no core is left for the system.</p></div>
+    <div><h3>Is the speed-up fair?</h3><p>It is against the serial <b>row-loop</b> kernel. Against the best serial kernel (tiled, {{report.tiled_x}}× faster) it would be about <b>{{report.vs_tiled_serial}}</b>.</p></div>
+    <div><h3>Is the integrator accurate enough?</h3><p>First order, measured order <b>{{report.order}}</b>. Energy error <b>{{report.energy_err}}</b> over 9.8 Myr on 1,000 Gaia stars, halved with Δt/2. Validated over 10 Myr only.</p></div>
+    <div><h3>What is still open?</h3><p>Why 20 MB tiles take more time but not more cycles; the cause of the slow cores; a compiled kernel (<b>Numba</b>).</p></div>
+  </div>
+</section>
