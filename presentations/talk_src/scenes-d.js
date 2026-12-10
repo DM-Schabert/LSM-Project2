@@ -146,13 +146,10 @@ SCENES.result = {
   steps: 1,
   draw(g, s) {
     if (s.step < 1) return;
-    const { C } = g, L = s.D.result.ladder, x0 = 872, w = 250, max = L[L.length - 1].v;
-    LIB.head(g, '5,000 stars · steps in five minutes', x0, 196);
-    L.forEach((r, i) => { const y = 242 + i * 64, bw = Math.max(2, r.v / max * w), last = i === L.length - 1;
-      g.text(r.label[0].toUpperCase() + r.label.slice(1), x0, y, { size: 15, weight: 600 });
-      g.rect(x0, y + 9, bw, 22, { fill: last ? C.blue : C.grey });
-      g.text(fmt(r.v), x0 + bw + 10, y + 26, { size: 17, weight: 650 }); });
-    g.line(x0 - .5, 242 + 4, x0 - .5, 242 + 3 * 64 + 36, { color: C.ink2, lw: 1, cap: 'butt' });
+    const { C } = g, T = s.D.result.table, lx = 700, x0 = 880, w = 170, max = Math.max(...T.map(r => r.x || 0));
+    LIB.head(g, 'More stars · best on 48 ranks, × serial', lx, 196);
+    LIB.hbars(g, T.map(r => ({ label: fmt(r.n) + ' stars', sub: r.best, v: r.x || 0, color: C.blue,
+      text: r.x ? r.x + '×' : '–', extra: fmt(r.steps) + ' steps' + (r.x ? '' : ', no serial run') })), { lx, x0, w, max, y0: 222, h: 30, gap: 34 });
   },
 };
 })();

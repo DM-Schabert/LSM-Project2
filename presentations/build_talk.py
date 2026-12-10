@@ -27,7 +27,9 @@ OUT_HTML = HERE / "talk.html"
 # Stated in the report, but without a result file in this repository (checked against the report PDF).
 REPORT = {
     "stars_total": 626_016,          # 2.1 and A.1: 626 016 Gaia DR3 stars
-    "all_hours": 12,                 # A.3 E1: "about 12 h per step" (the abstract says "about ten hours")
+    "all_hours": 12,                 # A.3 E1: "about 12 h per step" for the whole catalogue (the abstract says "about ten
+                                     # hours"). The slide shows scal.all_hours: the same rule for the 589 993 usable stars.
+    "pair_noise_pct": 5,             # figure 13a: +-5 % noise between node pairs (4.4: pairs differ by 3.5-5 %)
     "mem_x": 872,                    # A.5 E7: 872 times more stars fit in memory than the time budget allows
     "io_pct": 0.24,                  # A.5 E8: at most 0.24 % of a 300 s run
     "bal_faster": 13, "bal_cases": 14, "bal_mean_pct": -3.9,     # A.7 E21
@@ -52,9 +54,6 @@ REPORT = {
     "ring_5000": {"faster_pct": 8, "piece_mb": 0.9}, "ring_100k": "6–8 %",             # A.8 E25
     "alg_step_ms": 95,               # A.6 E15: about 0.3 ms of a 95 ms step (checked below)
     "place_rest_pct": 1.5,           # A.7 E20: from 22+10 on within 1.5 % (checked below)
-    # The run with all stars: set step_s and total_h once it has finished; until then the last slide
-    # shows the settings without times.
-    "full": {"nodes": 4, "ranks": 96, "per_cluster": 6150, "steps": 10_000, "myr": 98, "step_s": None, "total_h": None},
 }
 def embedded(path, script_id):
     """JSON block <script id="..."> of one of the chapters' results.html pages."""
@@ -156,6 +155,14 @@ comm_only = {"allgather": float(blk.group(1)), "ring": float(blk.group(2))}
 assert round(comm_only["allgather"]) == 17 and round(comm_only["ring"]) == 43, comm_only
 ring_pred = 23 * round(lat["other socket"], 1)                         # report 3.2.2: 23 x 1.8 = 41
 assert round(ring_pred) == 41
+# The same exchange in the raw file: one turn of the ring on 24 ranks is 23 messages of 72 B (a block of 3 stars).
+ring50 = [r for r in read_csv("chapters/3.2.1-message-cost/out/bench_30045015.csv")
+          if r["pattern"] == "ring" and r["n_ranks"] == "24" and r["n_stars"] == "50" and r["timing_mode"] == "single"]
+assert len(ring50) == 1 and near(float(ring50[0]["t_median_us"]), comm_only["ring"], 0.05), ring50
+ring_bytes = int(ring50[0]["message_bytes"])
+assert ring_bytes == 72 and "P - 1 shifts" in ring50[0]["timed"], ring50
+many_x = comm_only["ring"] / msg_rows[1]["big"]                        # 23 small messages against one of 8 KB, across sockets
+assert round(many_x) == 8, many_x
 
 # ---------------------------------------------------------------- 3.2.2 rounds
 comm = embedded("chapters/3.2.2-rounds/results.html", "comm-data")
@@ -193,7 +200,7 @@ serial100 = 285 / (serial_ms_100 / 1000)     # report 3.3: calculated from its s
 assert near(serial100, 80_000, 1_000), serial100
 hier_x = rg100_ms / hr100_ms
 assert round(hier_x) == 14, hier_x                                    # report 3.2.2: about 14 times
-rounds["five"] = [{"label": "Allgather · 1 round", "v": ag100}, {"label": "ring over nodes · 2 rounds", "v": hr100},
+rounds["five"] = [{"label": "Allgather · 1 round", "v": ag100}, {"label": "hierarchical ring · 2 rounds", "v": hr100},
                   {"label": "ring · 48 rounds", "v": rg100}, {"label": "serial (from step time)", "v": round(serial100, -3)}]
 rounds["hier_x"] = r1(hier_x)
 rounds["hier_ms"] = hr100_ms
@@ -291,10 +298,12 @@ cache = {"rows": cache_rows, "step_big": r1(step_big), "step_small": r1(step_sma
 # ---------------------------------------------------------------- 3.3 steps in five minutes
 s5 = {(int(r["N"]), r["label"]): r for r in read_csv("chapters/3.3-steps-in-five-minutes/out/steps5.csv")}
 st = lambda n, lab: float(s5[(n, lab)]["steps_5min"])
-ladder = [("serial program", "serial"), ("24 ranks, one node", "v1-24"), ("48 ranks, two nodes", "v1-tiles-48"),
-          ("48 ranks, small tiles", "v1-small-48")]
-ladder_rows = [{"label": lab, "v": round(st(5000, key))} for lab, key in ladder]
-assert [r["v"] for r in ladder_rows] == [119, 2542, 4221, 5247], ladder_rows   # figure 12b
+ladder = [("Serial program", "serial"), ("Allgather, 24 ranks on one node", "v1-24"),
+          ("+ tiled kernel, 20 MB tiles", "v1-tiles-24"), ("+ second node, 48 ranks", "v1-tiles-48"),
+          ("+ small tiles, 0.8 MB", "v1-small-48")]
+ladder_rows = [{"label": lab, "v": round(st(5000, key)), "x": round(st(5000, key) / st(5000, "serial"))} for lab, key in ladder]
+assert [r["v"] for r in ladder_rows] == [119, 2542, 2490, 4221, 5247], ladder_rows   # figure 12b, and E29 for the tiled kernel
+assert [r["x"] for r in ladder_rows] == [1, 21, 21, 35, 44], ladder_rows
 BEST = [(1000, "2d-small-48", "2D grid, ≈ 1 MB tiles"), (5000, "v1-small-48", "Allgather, 2-row tiles"),
         (20000, "2d-48", "2D grid, automatic tiles"), (100000, "ring-small-48", "Ring, ≈ 1 MB pieces")]      # table 3
 rep = (CH / "3.3-steps-in-five-minutes/out/report.txt").read_text()
@@ -408,6 +417,9 @@ marg = [m for m in marg if m == m]
 assert round(min(marg) * 100) == 87 and round(max(marg) * 100) == 98, marg            # report: 87-98 %
 t5000 = float(by_n[5000]["serial_ms_per_step"]) / 1000
 serial_5000 = 2.85                                     # A.3 E1: 2.85 s in bench5 (2.50-2.91 s by node)
+all_hours = serial_5000 * (n_gaia / 5000) ** 2 / 3600  # one serial step for all usable stars, scaled with N^2: 11.0 h
+assert round(all_hours) == 11, all_hours
+assert round(serial_5000 * (REPORT["stars_total"] / 5000) ** 2 / 3600) == REPORT["all_hours"]   # 626 016 stars: the report's 12 h
 assert near(300 / st(5000, "serial"), 2.52, 0.01)      # bench5 serial: 119 steps -> 2.52 s per step
 # NOTE for the team: the report gives both 2.85 s (job 29980070) and, through 119 steps, 2.52 s.
 
@@ -467,7 +479,13 @@ rounds["x48"] = [round(c3_ring[0]), round(c3_ring[-1])]
 c3_2d = c3["v3-2d-tile"]["step_us"] / c3_ag                 # report table 2: 2D grid 0.9 at 50-100 stars
 assert round(c3_2d, 1) == 0.9, c3_2d
 rounds["grid_rel"] = round(c3_2d, 2)
-assert 1.4 <= hr100_ms / ag100_ms <= 1.52, hr100_ms / ag100_ms   # report table 2: ring over nodes 1.4-1.5
+# 3.4: hierarchical ring against one Allgatherv at N = 100 000, alternating in one job on the same node pair
+big_n = (CH / "3.4-large-scale/bigN-runs/bigN_30571654.out").read_text()
+per_step = {m.group(1): float(m.group(2)) for m in re.finditer(r"^\s*(hier_\w+):\s+([\d.]+) s/step", big_n, re.M)}
+hier_100k = 1 - per_step["hier_ring"] / per_step["hier_none_v1"]
+assert round(hier_100k * 100, 1) == 4.7, per_step                    # report 3.4: 4.7 % faster
+rounds["hier_100k"] = r4(hier_100k)
+assert 1.4 <= hr100_ms / ag100_ms <= 1.52, hr100_ms / ag100_ms   # report table 2: hierarchical ring (ring over nodes) 1.4-1.5
 rounds["x24"] = [round(ringb["step_us"] / ag["step_us"]), round(ringo["step_us"] / ag["step_us"])]   # the bars on the slide
 assert rounds["x24"] == [14, 16], rounds["x24"]
 assert near(float(a_def["step_ms"]), REPORT["alg_step_ms"], 1.5), a_def["step_ms"]                   # "a 95 ms step"
@@ -490,13 +508,15 @@ data = {
     "valid": {"runs": n_val, "passed": n_pass, "max_rel": max_rel_txt},
     "scal": {"lines": {str(n): v for n, v in lines.items()}, "eff": {str(n): r4(eff[n]) for n in eff},
              "kf": [r4(kf_first), r4(kf_last)], "weak": weak, "marg": [round(min(marg) * 100), round(max(marg) * 100)],
-             "serial_5000": serial_5000},
+             "serial_5000": serial_5000, "all_hours": round(all_hours), "all_ratio": round(n_gaia / 5000)},
     "merge": {"im": m_im, "re": m_re, "pct": 5.7},
     "wait": {"step": w_step, "wait": w_wait, "pct": w_pct, "sys": w_sys, "jit": w_jit,
              "turbo_pct": round(turbo_gain * 100), "prof": prof_trace, "trace": tr, "turbo": turbo,
              "step_off": t541["off"], "step_dyn": t541["dyn"], "gain": t541["v"], "pred": r4(predicted),
              "wait_off_ms": fig8["wait_off_ms"], "wait_dyn_ms": fig8["wait_dyn_ms"], "place": place},
     "msg": {"rows": msg_rows, "lat": [r1(lat[l]) for _, l in PAIRS], "bytes_x": round(8192 / 48),
+            "small_bytes": 48, "big_bytes": 8192, "big_kb": 8, "ring_n": 23, "ring_bytes": ring_bytes,
+            "ring_kb": r1(23 * ring_bytes / 1024), "many_x": round(many_x),
             "comm_ag": r1(comm_only["allgather"]), "comm_ring": r1(comm_only["ring"]), "ring_pred": r1(ring_pred)},
     "rounds": rounds,
     "cheap": cheap,
@@ -505,11 +525,40 @@ data = {
                   big_label=20),      # the report calls the automatic 2^18-pair tile (20.5 MB here) "20 MB"
     "result": dict(result, best_ms=best_ms, max100=ag100),
 }
-FULL = REPORT["full"]
-data["full_txt"] = (f"all ≈ {round(n_gaia, -4):,} stars on {FULL['nodes']} nodes ({FULL['ranks']} ranks), one cluster of "
-                    f"≈ {FULL['per_cluster']:,} stars per rank with monopoles between the clusters; "
-                    f"{FULL['steps']:,} steps ≈ {FULL['myr']} Myr, MPI-IO snapshots every 100 steps"
-                    + (f"; {FULL['step_s']} s per step, {FULL['total_h']} h in total." if FULL["step_s"] else "."))
+
+# ---------------------------------------------------------------- the run with all stars (finished after the report)
+# other/all-stars-run/flow/: the tables AssembleFlow.py wrote for the run (AllStars.sh, jobs 30593965 to 30662683).
+# talk_src/flow_sample.json: the positions the slide animates, cut from flow.npy by make_flow_sample.py.
+seg = read_csv("other/all-stars-run/flow/performance_segments.csv")
+frames = read_csv("other/all-stars-run/flow/frames.csv")
+flow = json.loads((SRC / "flow_sample.json").read_text())
+assert int(frames[0]["stars"]) == n_gaia == flow["n_total"] and int(frames[-1]["step"]) == 10_000
+assert len(seg) == 20 and sum(int(r["steps"]) for r in seg) == 10_000 and seg[-1]["stop_reason"] == "finished"
+assert all(a["end_step"] == b["start_step"] for a, b in zip(seg, seg[1:]))            # no gap between the jobs
+assert {r["ranks"] for r in seg} == {"48"} and {r["hosts"] for r in seg} == {"2"} and flow["clusters"] == 48
+assert flow["steps"][-1] == 10_000 and flow["myr"][-1] == float(frames[-1]["time_myr"])
+run_s = sum(float(r["program_time_s"]) for r in seg)           # run time of the program in the 20 jobs, start-up and snapshots included
+full_step_s = run_s / 10_000                                   # so: run time / steps, not the "slowest rank" step time of the table
+merged = n_gaia - int(frames[-1]["stars"])
+assert round(full_step_s) == 26 and round(run_s / 3600) == 73 and merged == 18_858, (full_step_s, run_s, merged)
+assert max(float(r["io_share_pct"]) for r in seg) < 0.5
+assert all(20 < float(r["program_time_s"]) / int(r["steps"]) <= 30 for r in seg)       # the chart's axis ends at 30 s
+data["full"] = {"ranks": 48, "nodes": 2, "clusters": flow["clusters"], "per_cluster": round(n_gaia / flow["clusters"], -2),
+                "steps": 10_000, "myr": float(frames[-1]["time_myr"]), "step_s": r1(full_step_s), "total_h": r1(run_s / 3600),
+                "jobs": len(seg), "merged": merged, "merged_pct": r4(merged / n_gaia), "stars_end": int(frames[-1]["stars"]),
+                "seg": [[int(r["start_step"]), int(r["end_step"]), r1(float(r["program_time_s"]) / int(r["steps"]))] for r in seg],   # from, to, s per step
+                "mem_mean": round(sum(float(r["peak_memory_rank_mean_mb"]) for r in seg) / len(seg)),    # peak memory per rank [MB], mean over ranks and jobs
+                "mem_max": round(max(float(r["peak_memory_rank_max_mb"]) for r in seg)),
+                "frame_step": [int(r["step"]) for r in frames], "frame_stars": [int(r["stars"]) for r in frames],
+                "every": flow["every"]}
+# the benchmark stars of the sample come first: each of them must be one of the 5,000 stars of the title slide
+qxy = np.frombuffer(__import__("base64").b64decode(flow["xy"]), dtype="<u2").reshape(len(flow["frames"]), flow["n"], 2)[0, :flow["bench"]["n"]]
+vw = flow["view"]
+bench_xy = qxy / 65535 * [2 * vw["range_x"], 2 * vw["range_y"]] + [vw["cx"] - vw["range_x"], vw["cy"] - vw["range_y"]]
+sub_xy = P3[order[:5000], :2]
+gap = np.sqrt(((bench_xy[:, None, :] - sub_xy[None, :, :]) ** 2).sum(-1)).min(1)
+assert flow["bench"]["stars"] == 5000 and 400 < flow["bench"]["n"] < 600 and gap.max() < 0.1, (flow["bench"], gap.max())
+assert abs(flow["bench"]["r"] - stars["r_pc"][5000]) < 8      # the radius of the subset, around the median and around its ten nearest stars
 OUT_JSON.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")))
 print(f"data: {OUT_JSON.relative_to(ROOT)}  ({OUT_JSON.stat().st_size // 1024} KB)")
 
@@ -551,7 +600,7 @@ slides_html = re.sub(r"\{\{(.*?)\}\}", fill, (SRC / "slides.html").read_text())
 slides_html = re.sub(r"(?<=\d) (?=(?:%|ms|µs|ns|s|h|MB|KB|GB/s|GFLOP/s|Myr|yr|pc)(?![\w/]))", NB, slides_html)   # keep units with their numbers
 js = [SRC / "engine.js"] + sorted(SRC.glob("scenes-*.js"))
 scripts = "\n".join(f"<script>\n{p.read_text()}\n</script>" for p in js)
-payload = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+payload = json.dumps(dict(data, flow=flow), ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")   # the sample only in the deck
 BLOCKS = "Problem|Design|Expected|Scaling|Waiting|Clusters|Communication|Cache|Result"
 html = f"""<!doctype html>
 <html lang="en">

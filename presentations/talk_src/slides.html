@@ -11,7 +11,7 @@
     <div class="fact"><b>{{n_gaia|int}} <small>usable stars</small></b><span>of {{report.stars_total|int}} in Gaia DR3. A run takes the N stars nearest the median position.</span></div>
     <div class="row">
       <div class="fact"><b>{{scal.serial_5000|f2}} s</b><span>per step, serial, N = 5,000</span></div>
-      <div class="fact"><b>≈ {{report.all_hours}} h</b><span>per step for the whole catalogue</span></div>
+      <div class="fact"><b>≈ {{scal.all_hours}} h</b><span>per step, serial, for all usable stars: {{scal.serial_5000|f2}} s × {{scal.all_ratio}}²</span></div>
     </div>
     <div data-b="1">
       <hr class="rule">
@@ -26,7 +26,7 @@
   <h2>The baseline is one Allgatherv per step; every version matches the serial program</h2>
   <div class="box" data-b="1" style="left:780px;top:190px;width:436px">
     <p class="lab">Built on top</p>
-    <ul class="plain two"><li>Ring with overlap</li><li>2D grid</li><li>Hierarchical ring over nodes <small>(MPI-3 shared memory)</small></li><li>Tiled kernel</li><li>Load balancing</li><li>Clusters on sub-communicators</li></ul>
+    <ul class="plain two"><li>Ring with overlap</li><li>2D grid</li><li>Hierarchical ring <small>(MPI-3 shared memory)</small></li><li>Tiled kernel</li><li>Load balancing</li><li>Clusters on sub-communicators</li></ul>
     <p class="lab">Correctness</p>
     <div class="row">
       <div class="fact sm"><b>{{valid.passed}} of {{valid.runs}}</b><span>runs agree with the serial program</span></div>
@@ -43,9 +43,9 @@
   <div class="box" style="left:64px;top:190px;width:540px">
     <p class="lab">Expected</p>
     <ul class="check">
-      <li><i></i><b>Allgather hits a communication floor</b><span>so we prepared a ring, a 2D grid and a hierarchical scheme</span></li>
+      <li><i></i><b>Allgather hits a communication floor</b><span>so we prepared a ring, a 2D grid and a hierarchical ring</span></li>
       <li><i></i><b>Overlap hides the ring’s messages</b><span>non-blocking sends while the kernel computes</span></li>
-      <li><i></i><b>Fewer rounds per step are cheaper</b><span>2D grid, ring over nodes</span></li>
+      <li><i></i><b>Fewer rounds per step are cheaper</b><span>2D grid, hierarchical ring</span></li>
       <li><i></i><b>Uneven load needs dynamic scheduling</b><span>re-split the stars while the run goes on</span></li>
     </ul>
   </div>
@@ -105,27 +105,28 @@
 
 <!-- 7 Communication -->
 <section class="slide" data-scene="latency" data-block="7"><p class="k"><b>7</b>Communication</p>
-  <h2>Messages are latency-bound: the size hardly matters, and the cost model held</h2>
+  <h2>Messages are latency-bound: their number sets the cost, their size hardly matters</h2>
   <div class="box" data-b="1" style="left:760px;top:196px;width:456px">
-    <div class="fact"><b>{{report.msg_big.time_x}} <small>the time</small></b><span>for {{report.msg_big.bytes_x}}× the bytes: starting a message costs, not its length</span></div>
+    <div class="fact"><b>{{msg.rows.1.ratio|f1}}× <small>the time</small></b><span>for {{msg.bytes_x}}× the bytes in one message: starting a message costs, not its length</span></div>
   </div>
   <div class="box" data-b="2" style="left:760px;top:372px;width:456px">
-    <p class="lab">The model held</p>
+    <p class="lab">Number × latency: the model held</p>
     <div class="row">
-      <div class="fact"><b>{{msg.ring_pred|int}} µs <small>predicted</small></b><span>one ring exchange on 24 ranks: 23 × {{msg.lat.1|f1}} µs</span></div>
-      <div class="fact"><b>{{msg.comm_ring|int}} µs <small>measured</small></b></div>
+      <div class="fact"><b>{{msg.ring_pred|int}} µs <small>predicted</small></b><span>{{msg.ring_n}} messages × {{msg.lat.1|f1}} µs</span></div>
+      <div class="fact"><b>{{msg.comm_ring|int}} µs <small>measured</small></b><span>one ring exchange on 24 ranks</span></div>
     </div>
+    <p class="note"><b>Fewer bytes, more messages:</b> {{msg.ring_kb|f1}} KB in {{msg.ring_n}} messages take {{msg.many_x}}× as long as {{msg.big_kb}} KB in one.</p>
   </div>
 </section>
 
 <section class="slide" data-scene="schemes" data-block="7"><p class="k"><b>7</b>Communication</p>
   <h2>Every round costs a kernel call: fewer rounds win, and one Allgatherv per step was never beaten by more than the noise</h2>
-  <p class="box note" data-b="1" style="left:816px;top:466px;width:400px;text-align:right">At large N all schemes are within noise.</p>
-  <div class="box" data-b="1" style="left:64px;top:516px;width:1152px"><p class="lab">Measured · time of one step compared with Allgather · 50–100 stars, 48 ranks</p></div>
-  <div class="box" data-b="1" style="left:64px;top:542px;width:272px"><div class="fact sm"><b>1×</b><span>the reference: {{rounds.five.0.v|int}} steps in five minutes</span></div></div>
-  <div class="box" data-b="1" style="left:368px;top:542px;width:272px"><div class="fact sm"><b>{{rounds.grid_rel|f1}}×</b><span>within noise; fewer bytes per message did not help</span></div></div>
-  <div class="box" data-b="1" style="left:672px;top:542px;width:272px"><div class="fact sm"><b>{{report.hier_rel}}</b><span>{{rounds.hier_x|int}}× faster than the ring, still one round too many</span></div></div>
-  <div class="box" data-b="1" style="left:976px;top:542px;width:240px"><div class="fact sm"><b>{{report.ring_slower}}</b><span>one kernel call per round instead of one per step</span></div></div>
+  <div class="box" style="left:64px;top:528px;width:1152px"><p class="lab">Measured · time of one step compared with Allgather · 50–100 stars, 48 ranks</p></div>
+  <div class="box" style="left:64px;top:552px;width:264px"><div class="fact sm"><b>1×</b><span>the reference: {{rounds.five.0.v|int}} steps in five minutes</span></div></div>
+  <div class="box" data-b="1" style="left:360px;top:552px;width:264px"><div class="fact sm"><b>{{rounds.grid_rel|f1}}×</b><span>within noise; fewer bytes per message did not help</span></div></div>
+  <div class="box" data-b="2" style="left:656px;top:552px;width:264px"><div class="fact sm"><b>{{report.hier_rel}}</b><span>{{rounds.hier_x|int}}× faster than the ring, still one round too many</span></div></div>
+  <div class="box" data-b="3" style="left:952px;top:552px;width:264px"><div class="fact sm"><b>{{report.ring_slower}}</b><span>one kernel call per round instead of one per step</span></div></div>
+  <p class="box note" data-b="3" style="left:64px;top:650px;width:1152px"><b>At 100,000 stars</b> the hierarchical ring catches up with Allgather: <b>{{rounds.hier_100k|pct1}} faster</b>, which is within the noise (±{{report.pair_noise_pct}} % between node pairs).</p>
 </section>
 
 <section class="slide" data-block="7"><p class="k"><b>7</b>Communication</p>
@@ -145,7 +146,7 @@
   <div class="box" data-b="2" style="left:740px;top:392px;width:476px">
     <hr class="rule">
     <div class="fact"><b>{{report.comm_share}}</b><span>of a step is communication at large N</span></div>
-    <p class="note">At N = 5,000 the flat ring even beat Allgather by {{report.ring_5000.faster_pct}} %: its {{report.ring_5000.piece_mb}} MB pieces fit the cache, Allgather used 20 MB tiles. With small tiles Allgather wins again.</p>
+    <p class="note">At N = 5,000 the ring even beat Allgather by {{report.ring_5000.faster_pct}} %: its {{report.ring_5000.piece_mb}} MB pieces fit the cache, Allgather used 20 MB tiles. With small tiles Allgather wins again.</p>
   </div>
 </section>
 
@@ -183,15 +184,17 @@
 <!-- 9 Result and conclusion -->
 <section class="slide" data-scene="result" data-block="9"><p class="k"><b>9</b>Result and conclusion</p>
   <h2>{{result.table.0.x}}–{{result.table.2.x}}× the serial program on 48 ranks; no single scheme wins</h2>
-  <div class="box" style="left:64px;top:190px;width:744px">
+  <div class="box" style="left:64px;top:190px;width:556px">
+    <p class="lab">More steps · 5,000 stars · what each step added</p>
     <table class="t">
-      <tr><th>Stars</th><th class="r">Serial steps</th><th>Best on 48 ranks</th><th class="r">Steps in 5 min</th><th class="r">Step time</th><th class="r">Speed-up</th></tr>
-      <tr><td><b>{{result.table.0.n|int}}</b></td><td class="r">{{result.table.0.serial|int}}</td><td>{{result.table.0.best}}</td><td class="r"><b>{{result.table.0.steps|int}}</b></td><td class="r">{{result.best_ms.1000|dur}}</td><td class="r"><b>{{result.table.0.x}}×</b></td></tr>
-      <tr><td><b>{{result.table.1.n|int}}</b></td><td class="r">{{result.table.1.serial|int}}</td><td>{{result.table.1.best}}</td><td class="r"><b>{{result.table.1.steps|int}}</b></td><td class="r">{{result.best_ms.5000|dur}}</td><td class="r"><b>{{result.table.1.x}}×</b></td></tr>
-      <tr><td><b>{{result.table.2.n|int}}</b></td><td class="r">{{result.table.2.serial|f1}}</td><td>{{result.table.2.best}}</td><td class="r"><b>{{result.table.2.steps|int}}</b></td><td class="r">{{result.best_ms.20000|dur}}</td><td class="r"><b>{{result.table.2.x}}×</b></td></tr>
-      <tr><td><b>{{result.table.3.n|int}}</b></td><td class="r">–</td><td>{{result.table.3.best}}</td><td class="r"><b>{{result.table.3.steps|int}}</b></td><td class="r">{{result.best_ms.100000|dur}}</td><td class="r">–</td></tr>
+      <tr><th></th><th class="r">Steps in 5 min</th><th class="r">× serial</th></tr>
+      <tr><td>{{result.ladder.0.label}}</td><td class="r">{{result.ladder.0.v|int}}</td><td class="r">{{result.ladder.0.x}}×</td></tr>
+      <tr><td>{{result.ladder.1.label}}</td><td class="r">{{result.ladder.1.v|int}}</td><td class="r">{{result.ladder.1.x}}×</td></tr>
+      <tr><td>{{result.ladder.2.label}}</td><td class="r">{{result.ladder.2.v|int}}</td><td class="r">{{result.ladder.2.x}}×</td></tr>
+      <tr><td>{{result.ladder.3.label}}</td><td class="r">{{result.ladder.3.v|int}}</td><td class="r">{{result.ladder.3.x}}×</td></tr>
+      <tr><td><b>{{result.ladder.4.label}}</b></td><td class="r"><b>{{result.ladder.4.v|int}}</b></td><td class="r"><b>{{result.ladder.4.x}}×</b></td></tr>
     </table>
-    <p class="note" style="margin-top:26px">At most <b>about {{result.max100|k3}} steps</b> in five minutes: 100 stars, Allgather, 48 ranks.</p>
+    <p class="note" style="margin-top:22px;white-space:nowrap">At most <b>about {{result.max100|k3}} steps</b> in five minutes: 100 stars, Allgather, 48 ranks.</p>
   </div>
 </section>
 
@@ -217,8 +220,18 @@
   </div>
   <div class="box" data-b="2" style="left:64px;top:520px;width:1152px">
     <hr class="rule">
-    <p class="note"><b>Full run:</b> {{full_txt}}</p>
-    <p class="note"><b>Next:</b> a compiled kernel (Numba), tile-shape tuning, physics runs longer than 10 Myr.</p>
+    <p class="note"><b>Next:</b> a compiled kernel (Numba), tile-shape tuning, checking the physics beyond 10 Myr.</p>
+  </div>
+</section>
+
+<!-- the closing slide: the run with all stars, finished after the report (other/all-stars-run/flow) -->
+<section class="slide" data-scene="fullrun" data-block="9"><p class="k"><b>9</b>Result and conclusion</p>
+  <h2>The full run: all {{n_gaia|int}} stars for {{full.myr|int}} Myr, {{full.step_s|int}} s per step instead of {{scal.all_hours}} h</h2>
+  <p class="box lab" style="right:64px;top:124px;margin:0;padding:8px 12px;background:color-mix(in srgb, var(--bg) 92%, transparent);border:1px solid var(--line);border-radius:8px">Finished after the hand-in · not in the report</p>
+  <div class="box" data-b="2" style="right:64px;top:170px;width:372px;padding:20px 22px 4px;background:color-mix(in srgb, var(--bg) 92%, transparent);border:1px solid var(--line);border-radius:8px">
+    <div class="fact sm"><b>≈ {{scal.all_hours}} h <i>→</i> {{full.step_s|int}} s <small>per step</small></b><span>Serial estimate → measured on {{full.ranks}} ranks. One cluster of ≈ {{full.per_cluster|int}} stars per rank: exact forces inside, the other clusters as point masses (rough where clusters touch).</span></div>
+    <div class="fact sm"><b>{{full.total_h|int}} h <small>for {{full.steps|int}} steps</small></b><span>{{full.jobs}} jobs in a chain on {{full.nodes}} nodes; peak memory {{full.mem_mean}} MB per rank.</span></div>
+    <div class="fact sm"><b>{{full.merged|int}} <small>stars merged</small></b><span>{{full.merged_pct|pct1}} of all stars; {{full.stars_end|int}} are left.</span></div>
   </div>
 </section>
 
