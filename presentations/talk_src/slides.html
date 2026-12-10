@@ -130,7 +130,7 @@
 </section>
 
 <section class="slide" data-block="7"><p class="k"><b>7</b>Communication</p>
-  <h2>Cheaper messages gave no gain; our own Python wrapper cost as much as MPI</h2>
+  <h2>Cheaper messages gave no gain: at large N they are only {{report.comm_share}} of a step</h2>
   <div class="box" style="left:64px;top:196px;width:600px">
     <p class="lab">Tried, no gain</p>
     <table class="t kv">
@@ -140,12 +140,8 @@
     </table>
   </div>
   <div class="box" data-b="1" style="left:740px;top:196px;width:476px">
-    <p class="lab">The surprise</p>
-    <div class="fact"><b>{{report.lean_from_ms}} <i>→</i> {{report.lean_to_ms}} ms <small>per step</small></b><span>the lean step at N = 100, {{report.lean_x}}× faster: our own wrapper cost as much as the MPI call</span></div>
-  </div>
-  <div class="box" data-b="2" style="left:740px;top:392px;width:476px">
-    <hr class="rule">
-    <div class="fact"><b>{{report.comm_share}}</b><span>of a step is communication at large N</span></div>
+    <p class="lab">From 4,800 stars up</p>
+    <div class="fact big"><b>{{report.comm_share}}</b><span>of a step is communication</span></div>
     <p class="note">At N = 5,000 the ring even beat Allgather by {{report.ring_5000.faster_pct}} %: its {{report.ring_5000.piece_mb}} MB pieces fit the cache, Allgather used 20 MB tiles. With small tiles Allgather wins again.</p>
   </div>
 </section>
@@ -153,7 +149,8 @@
 <!-- 8 The surprise: the cache -->
 <section class="slide" data-scene="tiling" data-block="8"><p class="k"><b>8</b>The surprise: the cache</p>
   <h2>The puzzle: the tiled kernel loses a quarter of its gain on a full node</h2>
-  <div class="box" data-b="1" style="left:780px;top:226px;width:436px">
+  <p class="box note" style="left:64px;top:588px;width:760px">Same pairs, fewer Python iterations. The price: NumPy temporaries of <b>{{report.tmp_bytes}} B per pair</b>, so T × N × {{report.tmp_bytes}} B per tile. The automatic tile (2<sup>18</sup> pairs) needs <b>≈ {{cache.tile_mb.0|f1}} MB</b>.</p>
+  <div class="box" data-b="1" style="left:868px;top:190px;width:348px">
     <div class="fact"><b>{{report.tiled_x}}× <small>faster on 1 rank</small></b><span>tiled kernel against the row loop</span></div>
     <div class="fact"><b>{{report.tiled_keep_pct}} % <small>of that on 24 ranks</small></b><span>time per pair: 90 ns on 1 rank, 124 ns on 24</span></div>
     <p class="note">Messages are only {{report.tiled_msg_pct}} % of the time, so it is not communication.</p>

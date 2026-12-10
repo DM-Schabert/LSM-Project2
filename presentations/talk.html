@@ -236,7 +236,7 @@ table.t.kv td{vertical-align:baseline;color:var(--ink2)} table.t.kv td:first-chi
 </section>
 
 <section class="slide" data-block="7"><p class="k"><b>7</b>Communication</p>
-  <h2>Cheaper messages gave no gain; our own Python wrapper cost as much as MPI</h2>
+  <h2>Cheaper messages gave no gain: at large N they are only 0.1–0.6 % of a step</h2>
   <div class="box" style="left:64px;top:196px;width:600px">
     <p class="lab">Tried, no gain</p>
     <table class="t kv">
@@ -246,12 +246,8 @@ table.t.kv td{vertical-align:baseline;color:var(--ink2)} table.t.kv td:first-chi
     </table>
   </div>
   <div class="box" data-b="1" style="left:740px;top:196px;width:476px">
-    <p class="lab">The surprise</p>
-    <div class="fact"><b>4.82 <i>→</i> 0.25 ms <small>per step</small></b><span>the lean step at N = 100, 19× faster: our own wrapper cost as much as the MPI call</span></div>
-  </div>
-  <div class="box" data-b="2" style="left:740px;top:392px;width:476px">
-    <hr class="rule">
-    <div class="fact"><b>0.1–0.6 %</b><span>of a step is communication at large N</span></div>
+    <p class="lab">From 4,800 stars up</p>
+    <div class="fact big"><b>0.1–0.6 %</b><span>of a step is communication</span></div>
     <p class="note">At N = 5,000 the ring even beat Allgather by 8 %: its 0.9 MB pieces fit the cache, Allgather used 20 MB tiles. With small tiles Allgather wins again.</p>
   </div>
 </section>
@@ -259,7 +255,8 @@ table.t.kv td{vertical-align:baseline;color:var(--ink2)} table.t.kv td:first-chi
 <!-- 8 The surprise: the cache -->
 <section class="slide" data-scene="tiling" data-block="8"><p class="k"><b>8</b>The surprise: the cache</p>
   <h2>The puzzle: the tiled kernel loses a quarter of its gain on a full node</h2>
-  <div class="box" data-b="1" style="left:780px;top:226px;width:436px">
+  <p class="box note" style="left:64px;top:588px;width:760px">Same pairs, fewer Python iterations. The price: NumPy temporaries of <b>79 B per pair</b>, so T × N × 79 B per tile. The automatic tile (2<sup>18</sup> pairs) needs <b>≈ 20.5 MB</b>.</p>
+  <div class="box" data-b="1" style="left:868px;top:190px;width:348px">
     <div class="fact"><b>1.3× <small>faster on 1 rank</small></b><span>tiled kernel against the row loop</span></div>
     <div class="fact"><b>74 % <small>of that on 24 ranks</small></b><span>time per pair: 90 ns on 1 rank, 124 ns on 24</span></div>
     <p class="note">Messages are only 0.3 % of the time, so it is not communication.</p>
@@ -980,43 +977,51 @@ SCENES.schemes = {
 const { clamp, lerp, ease, fmt, A, mix } = U;
 
 /* ---------- block 8a: row loop and tiled kernel sweep the force matrix of one rank ----------
-   Both run on the same clock; the row loop takes 1.3 times as long (measured on one rank). */
+   Two bands on the same clock, the row loop above, the tiled kernel below: the matrix being swept,
+   the kernel as (simplified) code, and the shape of the NumPy temporary every line creates.
+   The bars under the matrices share one time scale: the row loop takes 1.3 times as long (one rank). */
 SCENES.tiling = {
   loop: step => step === 0,
   draw(g, s) {
-    const { C } = g, rows = 12, cols = 24, cw = 11, ch = 14, y = 236, K = 4, W = cols * cw, H = rows * ch, xa = 64, xb = 392;
+    const { C } = g, rows = 12, cols = 24, cw = 11, ch = 9, K = 4, W = cols * cw, H = rows * ch, x0 = 64, xc = 392, xs = 760;
     const X = s.D.report.tiled_x, T = 3.6, PER = .6 + T * X + 2.6;
     const run = s.step === 0 && (s.live || s.frozen), t = run ? s.t % PER : PER - 1;
     const ta = clamp((t - .6) / (T * X)), tb = clamp((t - .6) / T);                 // progress of the row loop and of the tiles
-    const matrix = (x, state) => { for (let i = 0; i < rows; i++) { const st = state(i), fill = st === 2 ? C.blue : st === 1 ? A(C.blue, .36) : A(C.ink3, .24);
-      for (let j = 0; j < cols; j++) g.rect(x + j * cw, y + i * ch, cw - 1.5, ch - 1.5, { fill }); } };
     const ra = Math.min(rows - 1, Math.floor(ta * rows)), kb = Math.min(rows / K - 1, Math.floor(tb * rows / K));
-    g.text('Row loop', xa, y - 16, { size: 16, weight: 650 });
-    matrix(xa, i => ta >= 1 ? 1 : ta <= 0 ? 0 : i < ra ? 1 : i === ra ? 2 : 0);
-    g.text('Tiled kernel', xb, y - 16, { size: 16, weight: 650 });
-    matrix(xb, i => { const k = Math.floor(i / K); return tb >= 1 ? 1 : tb <= 0 ? 0 : k < kb ? 1 : k === kb ? 2 : 0; });
-    g.text('one star per Python iteration', xa, y + H + 22, { size: 13.5, color: C.ink2 });
-    g.text('a tile of several rows at once in NumPy', xb, y + H + 22, { size: 13.5, color: C.ink2 });
-    // bracket around the current tile
-    const bx = xb + W + 6, t0 = y + kb * K * ch, t1 = t0 + K * ch - 1.5;
-    g.poly([[bx, t0], [bx + 6, t0], [bx + 6, t1], [bx, t1]], { color: C.ink2, lw: 1.5 }); g.text('tile', bx + 13, (t0 + t1) / 2 + 5, { size: 13.5, color: C.ink2 });
-    // iterations and time, same scale for both
-    const bar = (x, f, n, len, lab) => { const yy = y + H + 52;
-      g.text(`${f >= 1 ? n : f <= 0 ? 0 : Math.floor(f * n) + 1} of ${n} iterations`, x, yy, { size: 14, weight: 600 });
-      g.rect(x, yy + 12, len, 8, { fill: A(C.ink3, .24) }); g.rect(x, yy + 12, Math.max(0, len * f), 8, { fill: C.ink2 });
-      g.text(lab, x + W, yy, { size: 13.5, color: C.ink2, align: 'right' }); };
-    bar(xa, ta, rows, W, `${X}× the time`); bar(xb, tb, rows / K, W / X, '1× the time');
-    g.text('Force matrix of one rank: own stars (rows) × all stars (columns). Schematic.', xa, y + H + 110, { size: 13.5, color: C.ink2 });
+    const band = (y, o) => {
+      const my = y + 26, yy = my + H + 20;
+      g.text(o.name, x0, y + 14, { size: 16, weight: 650 });
+      g.text(o.sub, xc, y + 14, { size: 13.5, color: C.ink2 });
+      g.text('temporary', xs, y + 14, { size: 13.5, color: C.ink2 });
+      for (let i = 0; i < rows; i++) { const st = o.state(i), fill = st === 2 ? C.blue : st === 1 ? A(C.blue, .36) : A(C.ink3, .24);
+        for (let j = 0; j < cols; j++) g.rect(x0 + j * cw, my + i * ch, cw - 1.5, ch - 1.5, { fill }); }
+      if (o.tile != null) { const bx = x0 + W + 6, t0 = my + o.tile * K * ch, t1 = t0 + K * ch - 1.5;      // bracket around the current tile
+        g.poly([[bx, t0], [bx + 6, t0], [bx + 6, t1], [bx, t1]], { color: C.ink2, lw: 1.5 }); g.text('tile', bx + 13, (t0 + t1) / 2 + 5, { size: 13.5, color: C.ink2 }); }
+      o.code.forEach(([line, shape], n) => { const ly = my + 20 + n * 24;
+        g.text(line, xc, ly, { size: 12.5, fam: 'mono' });
+        if (shape) g.text(shape, xs, ly, { size: 12.5, fam: 'mono', weight: 700 }); });
+      g.text(`${o.f >= 1 ? o.n : o.f <= 0 ? 0 : Math.floor(o.f * o.n) + 1} of ${o.n} iterations`, x0, yy, { size: 14, weight: 600 });
+      g.text(o.lab, x0 + W, yy, { size: 13.5, color: C.ink2, align: 'right' });
+      g.rect(x0, yy + 9, o.len, 7, { fill: A(C.ink3, .24) }); g.rect(x0, yy + 9, Math.max(0, o.len * o.f), 7, { fill: C.ink2 });
+    };
+    band(176, { name: 'Row loop', sub: 'one star per Python iteration', f: ta, n: rows, len: W, lab: `${X}× the time`,
+      state: i => ta >= 1 ? 1 : ta <= 0 ? 0 : i < ra ? 1 : i === ra ? 2 : 0,
+      code: [['for i in range(n_own):'], ['    d = pos_all - pos_own[i]', '(N, 3)'], ['    w = m / ((d*d).sum(1) + eps2)**1.5', '(N,)'], ['    acc[i] = G * (w[:, None] * d).sum(0)', '(N, 3)']] });
+    band(366, { name: 'Tiled kernel', sub: 'a tile of T stars per Python iteration', f: tb, n: rows / K, len: W / X, lab: '1× the time', tile: kb,
+      state: i => { const k = Math.floor(i / K); return tb >= 1 ? 1 : tb <= 0 ? 0 : k < kb ? 1 : k === kb ? 2 : 0; },
+      code: [['for t in range(0, n_own, T):'], ['    d = pos_all[None] - pos_own[t:t+T, None]', '(T, N, 3)'], ['    w = m / ((d*d).sum(2) + eps2)**1.5', '(T, N)'], ["    acc[t:t+T] = G * einsum('tj,tjc->tc', w, d)"]] });
+    g.text('Force matrix of one rank: own stars (rows) × all stars (columns), schematic. Code simplified: without the self-force and the search for close pairs.', x0, 566, { size: 13, color: C.ink2 });
   },
 };
 
 /* ---------- one socket, to scale: 12 cores, each above its share of the L3 cache, RAM below ----------
    Every busy core works on one piece (a tile): blue while it is in the cache, red while it is in RAM.
-   If the pieces of all cores do not fit the cache together, they take turns. Returns the bottom edge. */
+   If the pieces of all cores do not fit the cache together, they take turns: as many as fit are in the cache,
+   the others wait in RAM. Returns the bottom edge. */
 const SX = 46, SW = 284;                                    // label column; width of the L3 and of every bar aligned with it
 function socket(g, x, y, o) {                               // o: { n, l3, cores, mb, t, hR }
   const { C } = g, n = o.n, x0 = x + SX, sc = SW / o.l3, slot = SW / n, cs = 18, yL = y + 30, hL = 40, yR = yL + hL + 12, pitch = (o.hR - 14) / n;
-  const all = o.cores * o.mb <= o.l3 * 1.1, fit = Math.max(1, Math.floor(o.l3 / o.mb)), TAU = 1.5;
+  const all = o.cores * o.mb <= o.l3, fit = Math.max(1, Math.floor(o.l3 / o.mb)), TAU = 1.5;
   const turn = Math.floor(o.t / TAU), ph = o.t / TAU % 1, out = ease(clamp(ph / .3)), up = ease(clamp((ph - .3) / .3));
   const mod = v => (v % n + n) % n, entering = mod(turn + fit - 1), leaving = mod(turn - 1);
   const inCache = c => all ? 1 : c === entering ? up : c === leaving ? 1 - out : mod(c - turn) < fit - 1 ? 1 : 0;   // 0 = in RAM, 1 = in the cache
@@ -1031,7 +1036,8 @@ function socket(g, x, y, o) {                               // o: { n, l3, cores
       g.rect(x0 + c * slot + 1, yL + 6, Math.max(2, Math.min(o.mb * sc, slot) - 2), hL - 12, { fill: C.blue, r: 1 });
       continue;
     }
-    const f = inCache(c), xc = x0 + 3 + (all ? 0 : c % fit) * o.mb * sc;
+    // a piece that comes in takes the place of the one that just left: the places are handed on in the order of the turns
+    const f = inCache(c), place = all ? 0 : ((turn - 1 + mod(c - turn + 1)) % fit + fit) % fit, xc = x0 + 3 + place * o.mb * sc;
     g.rect(lerp(x0 + 3, xc, f), lerp(yR + 7 + c * pitch, yL + 6, f), w, lerp(Math.max(2, pitch - 3), hL - 12, f),
       { fill: f > 0 ? mix(C.red, C.blue, f) : A(C.red, .5), alpha: f > 0 ? lerp(.5, 1, f) : 1, r: 2 });
   }
@@ -1092,7 +1098,7 @@ SCENES.pieces = {
       const mb = lerp(from.rows[i].mb, p.mb, e), yb = socket(g, x, 276, { n, l3: R.l3_mb, cores: n, mb, t, hR: 96 });
       g.text(`${fmt(p.rows)} ${p.rows === 1 ? 'row' : 'rows'} × ${fmt(p.cols)} stars = ${p.mb.toFixed(1)} MB`, x, yb + 30, { size: 14, color: C.ink2 });
       const over = n * p.mb / R.l3_mb;
-      g.text(over <= 1 ? `${n} pieces fit the cache` : over <= 1.1 ? `${n} pieces just fill the cache` : `${n} pieces are ${Math.round(over)}× the cache`, x, yb + 50, { size: 14, color: C.ink2 });
+      g.text(over <= 1 ? `${n} pieces fit the cache` : over <= 1.5 ? `${n} pieces need ${Math.round(n * p.mb)} MB: just above the cache` : `${n} pieces are ${Math.round(over)}× the cache`, x, yb + 50, { size: 14, color: C.ink2 });
       const wv = g.text(p.t, x, yb + 88, { size: 26, weight: 700 }); g.text('per step', x + wv + 8, yb + 88, { size: 14, color: C.ink2 });
       if (i === 2) g.text(st.gain + ' than Allgather', x, yb + 110, { size: 14, weight: 650 });
     });
