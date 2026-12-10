@@ -338,19 +338,6 @@ table.t.kv td{vertical-align:baseline;color:var(--ink2)} table.t.kv td:first-chi
   </div>
 </section>
 
-<section class="slide backup" data-block="0"><p class="k">Backup</p><h2>Questions we expect</h2>
-  <div class="qa">
-    <div><h3>Why keep Allgatherv instead of the ring?</h3><p><b>One round per step.</b> The ring pays a message and a kernel call per round. Memory, the ring’s selling point, was never a limit.</p></div>
-    <div><h3>Why is efficiency above 100 % at P = 1?</h3><p>At small N the parallel program on one rank is <b>slightly faster</b> than the serial program.</p></div>
-    <div><h3>Why does overlap hide nothing on one node?</h3><p>In shared memory <b>the CPU makes the copy</b>, and only inside an MPI call. Across nodes about 40 % is hidden, but only from 64 KB; our messages are 2–10 KB.</p></div>
-    <div><h3>What limits the kernel?</h3><p>Not flops (0.5 % of peak), not RAM bandwidth (0.27 GB/s per rank): <b>NumPy temporaries and the interpreter</b>, plus the cache once a tile is too big.</p></div>
-    <div><h3>Why avoid 32 ranks?</h3><p>A completely full node (24 + 8) costs <b>12.5 %</b>. The cause is not proven; possibly no core is left for the system.</p></div>
-    <div><h3>Is the speed-up fair?</h3><p>It is against the serial <b>row-loop</b> kernel. Against the best serial kernel (tiled, 1.3× faster) it would be about <b>34–36×</b>.</p></div>
-    <div><h3>Is the integrator accurate enough?</h3><p>First order, measured order <b>0.98</b>. Energy error <b>2·10⁻⁶</b> over 9.8 Myr on 1,000 Gaia stars, halved with Δt/2. Validated over 10 Myr only.</p></div>
-    <div><h3>What is still open?</h3><p>Why 20 MB tiles take more time but not more cycles; the cause of the slow cores; a compiled kernel (<b>Numba</b>).</p></div>
-  </div>
-</section>
-
 <nav id="rail" data-blocks="Problem|Design|Expected|Scaling|Waiting|Clusters|Communication|Cache|Result" aria-label="Sections"></nav>
 <div id="ctl"><span class="dots"></span><span class="pos"></span>
 <button id="b-prev" title="Back (←)" aria-label="Back">‹</button><button id="b-next" title="Next (→)" aria-label="Next">›</button>
